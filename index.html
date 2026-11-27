@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>А7 · Рабочий стол · ВЭД и векселя</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #e11d48;
+    --gold: #f59e0b;
+    --green: #10b981;
+    --blue: #3b82f6;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); margin: 0; padding: 12px; line-height: 1.4;  }
+  .container { max-width: 960px; margin: 0 auto; }
+  
+  /* Header & Tabs */
+  .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  h1 { font-size: 20px; margin: 0; display: flex; align-items: center; gap: 8px; }
+  .badge { background: var(--accent); font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 700; }
+  
+  .tabs { display: flex; gap: 6px; background: var(--card); padding: 5px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 16px; overflow-x: auto; }
+  .tab-btn {
+    flex: 1; background: transparent; border: none; color: var(--muted); padding: 9px 12px;
+    border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: 0.2s;
+  }
+  .tab-btn.active { background: var(--accent); color: #fff; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Grid & Cards */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 740px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .card h2 { font-size: 14px; color: var(--gold); margin: 0 0 12px; text-transform: uppercase; letter-spacing: 0.5px; display: flex; justify-content: space-between; align-items: center; }
+  
+  /* Inputs */
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .row label { font-size: 13px; color: var(--text); flex: 1; }
+  .sub { font-size: 11px; color: var(--muted); display: block; }
+  .inputs { display: flex; gap: 6px; align-items: center; }
+  input[type="number"], input[type="text"], select {
+    background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: 7px 9px; border-radius: 6px; font-size: 14px; width: 110px; text-align: right;
+  }
+  select { width: 175px; text-align: left; }
+  input:focus, select:focus { outline: none; border-color: var(--gold); }
+  .pct-pill { font-size: 12px; font-weight: 700; min-width: 46px; text-align: right; color: var(--green); }
+  .check-row { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; color: var(--text); margin-bottom: 8px; cursor: pointer; padding: 6px 8px; border-radius: 6px; background: rgba(15, 23, 42, 0.4); }
+  .check-row:hover { background: rgba(15, 23, 42, 0.8); }
+  .check-row input[type="checkbox"] { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--green); flex-shrink: 0; }
+  .check-row.done span { text-decoration: line-through; color: var(--muted); }
+
+  /* KPI summary */
+  .summary {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border: 2px solid var(--gold); border-radius: 12px; padding: 14px; 
+    max-width: 936px; margin: 0 auto; box-shadow: 0 10px 25px rgba(0,0,0,0.7); z-index: 100;
+  }
+  .sum-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 600px) { .sum-grid { grid-template-columns: repeat(2, 1fr); } }
+  .sum-item span { display: block; font-size: 11px; color: var(--muted); }
+  .sum-item strong { font-size: 16px; color: var(--text); }
+  .sum-item.total strong { color: var(--green); font-size: 20px; }
+  .alert {
+    margin-top: 8px; padding: 6px 10px; border-radius: 6px; font-size: 12px;
+    background: rgba(225, 29, 72, 0.2); border: 1px solid var(--accent); color: #fda4af; display: none;
+  }
+
+  /* VED Calculator Styles */
+  .result-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-top: 12px; }
+  .res-line { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+  .res-line.big { font-size: 18px; font-weight: 700; color: var(--green); border-top: 1px solid var(--border); padding-top: 8px; margin-top: 8px; }
+  .btn {
+    background: var(--blue); color: #fff; border: none; padding: 9px 14px; border-radius: 7px;
+    font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+  .btn-outline:hover { border-color: var(--text); color: var(--text); }
+  .script-quote {
+    background: rgba(59, 130, 246, 0.1); border-left: 3px solid var(--blue); padding: 10px 12px;
+    font-size: 13px; color: #e2e8f0; border-radius: 0 8px 8px 0; margin: 8px 0; font-style: italic;
+  }
+  .tag-warn { background: rgba(225, 29, 72, 0.15); color: #fda4af; padding: 2px 6px; border-radius: 4px; font-size: 11px; }
+  .tag-ok { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; padding: 2px 6px; border-radius: 4px; font-size: 11px; }
+  .progress-bar { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; margin-bottom: 12px; }
+  .progress-fill { height: 100%; background: var(--green); width: 0%; transition: 0.3s; }
+  [hidden] { display: none !important; }
+  .alert { display: block; }
+  .hint { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  .details { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 14px 0 0; font-size: 13px; }
+  .details dt { color: var(--muted); }
+  .details dd { margin: 0; text-align: right; }
+  .row input:invalid { border-color: var(--accent); }
+  .row [type="number"] { font-variant-numeric: tabular-nums; }
+  @media (max-width: 520px) {
+    .row { flex-wrap: wrap; }
+    .row label { flex: 1 1 140px; }
+    .row:has(.inputs) label { flex-basis: 100%; }
+    .inputs { max-width: 100%; flex-wrap: wrap; }
+    h1 { flex-wrap: wrap; }
+    input[type="number"], input[type="text"], select { font-size: 16px; }
+  }
+  #tab-audit h3 { margin: 0 0 12px; color: var(--gold); font-size: 15px; }
+  .notes dt { margin-top: 12px; font-weight: 600; }
+  .notes dd { margin: 3px 0 0; }
+  summary { cursor: pointer; }
+  #quoteFallback { width: 100%; min-height: 11em; margin-top: 8px; font-size: 16px; }
+  button:disabled { opacity: .55; cursor: default; }
+  #usdtPanel p { font-size: 14px; }
+  .res-line { gap: 8px; flex-wrap: wrap; }
+  #tab-products h3 { font-size: 15px; margin: 6px 0 10px; }
+  #tab-products details { margin-top: 15px; }
+  .bill-rates { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .bill-rates caption { text-align: left; color: var(--muted); padding: 8px 0; }
+  .bill-rates th, .bill-rates td { text-align: right; padding: 7px 4px; border-bottom: 1px solid var(--border); }
+  .bill-rates th:first-child { text-align: left; }
+  #tab-products a { color: #a9caff; }
+  :root {
+    color-scheme: light;
+    --bg: #f3f5f8; --card: #fff; --border: #c9d3dd;
+    --text: #182b42; --muted: #506175; --accent: #b42f23;
+    --gold: #203858; --green: #126751; --blue: #264e79;
+  }
+  body { padding: 0 20px 48px; font-size: 16px; line-height: 1.5; }
+  .container { max-width: 1040px; }
+  .header { margin: 0; padding: 23px 0 17px; }
+  h1 { font-size: clamp(20px,3vw,30px); letter-spacing: -.04em; line-height: 1.18; }
+  .brand { display: inline-grid; place-items: center; width: 44px; height: 42px; border-radius: 10px; background: #a52c22; color: white; font-weight: 800; letter-spacing: -.08em; margin-right: 4px; }
+  .header > span { font-size: 14px !important; }
+  .tabs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; padding: 4px; background:#e5ebf1; border:0; margin: 0 0 18px; overflow: visible; }
+  .tab-btn { min-height: 44px; font-size: 15px; color:#364a60; white-space: normal; padding: 6px 4px; }
+  .tab-btn.active { background: #203b59; color:white; }
+  .grid { grid-template-columns: repeat(2,minmax(0,1fr)); align-items:start; gap:16px; }
+  .grid > * { min-width:0; }
+  .card, .summary { border: 1px solid #d5dee6; border-radius: 16px; padding: clamp(15px,2.5vw,24px); margin:0 0 14px; }
+  .card h2 { text-transform:none; letter-spacing:-.025em; font-size:19px; line-height:1.3; }
+  .summary { max-width:none; background:#17334c; color:white; box-shadow:none; border:0; }
+  .sum-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; align-items:end; }
+  .sum-item span, .summary .hint,.summary .details dt,.example-note { color:#d1dee8; }
+  .sum-item span { font-size:13px; }
+  .sum-item strong, .sum-item.total strong { display:block; font-size:21px; line-height:1.24; color:white; overflow-wrap:anywhere; }
+  .sum-item.primary strong { font-size:clamp(28px,3.6vw,40px); letter-spacing:-.045em; }
+  .example-note { font-size:12px; margin:12px 0 0; }
+  .summary-breakdown { margin-top:12px; border-top:1px solid #526879; }
+  .summary-breakdown summary { padding:10px 0 0; color:white; }
+  .summary .details dd { color:white; }
+  .summary .alert { background:#fff2dc; color:#673900; border-color:#e1ba77; }
+  summary { font-size:15px; font-weight:650; line-height:1.45; }
+  .fold > summary { font-size:18px; color:#203858; padding:5px 0; }
+  .fold[open] > summary { margin-bottom:16px; border-bottom:1px solid #d9e1e7; padding-bottom:12px; }
+  #tab-products > details { margin:0 0 12px; }
+  .rules { margin-bottom:12px; }
+  .rules summary { font-size:14px; color:var(--blue); }
+  .row { margin:0; padding:11px 0; gap:12px; }
+  .row + .row { border-top:1px solid #e4e9ee; }
+  .row label,.res-line,.check-row,.hint,.details { font-size:14px; }
+  .sub { font-size:13px; line-height:1.45; margin-top:3px; }
+  input[type="number"],input[type="text"],select { background:#f8fafc; border-color:#adbdca; color:var(--text); min-height:44px; font-size:16px; max-width:100%; }
+  select { width:195px; }
+  .field-pair { display:grid; gap:3px; min-width:0; }
+  .field-pair > span { color:var(--muted); font-size:13px; }
+  .inputs:has(.field-pair) { align-items:end; }
+  .pct-pill { align-self:end; padding-bottom:12px; }
+  .check-row { background:#f5f8fa; padding:12px; min-height:44px; }
+  .check-row:hover { background:#eaf0f4; }
+  .check-row.done { background:#eaf5ef; }
+  .progress-bar { background:#dbe4ea; height:8px; }
+  .btn { min-height:44px; }
+  .tag-warn { color:#7c4200; background:#fff0cf; }
+  .tag-ok { color:#135d46; background:#e2f4e9; }
+  #tab-products a,a { color:#215d8b; }
+  .result-box { background:#f3f8fa; }
+  .bill-rates th,.bill-rates td { padding:9px 5px; overflow-wrap:anywhere; }
+  .bill-rates thead { background:#edf2f6; }
+  .bill-rates tbody tr:nth-child(even) { background:#f8fafb; }
+  .details { grid-template-columns:minmax(0,1fr) minmax(0,auto); }
+  .details dd { overflow-wrap:anywhere; }
+  :focus-visible { outline:3px solid #357bad !important; outline-offset:2px; }
+  @media(max-width:800px) { .grid { grid-template-columns:minmax(0,1fr); gap:0; } }
+  @media(max-width:620px) {
+    body { padding:0 12px 36px; }
+    .header { padding:16px 0 12px; gap:5px 12px; }
+    .brand { height:34px; width:37px; font-size:21px; }
+    .tabs { grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:12px; }
+    .sum-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 14px; }
+    .row { flex-wrap:wrap; align-items:center; }
+    .row:has(.field-pair) > label,.row:has(select) > label { flex-basis:100%; }
+    .row select { width:100%; }
+    .inputs:has(.field-pair) { width:100%; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; }
+    .field-pair input { width:100% !important; }
+    .bill-rates { font-size:13px; }
+    .inputs .pct-pill { min-width:40px; }
+  }
+
+  .card.ved-start { background: #17334c; color: #fff; border-color: #17334c; }
+  .card.ved-start h2 { font-size: clamp(22px, 3vw, 30px); color: #fff; margin-bottom: 8px; }
+  .ved-start .row { padding-bottom: 0; }
+  .ved-start label { color: #e1eaf1; }
+  .ved-start select { width: 240px; }
+  @media (max-width: 620px) { .ved-start select { width: 100%; } }
+</style>
+<meta name="referrer" content="no-referrer">
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1><span class="brand">А7</span> Рабочий стол КМ</h1>
+    <span style="font-size: 12px; color: var(--muted);">ОП «Басков»</span>
+  </div>
+
+  <nav class="tabs" aria-label="Разделы рабочего стола">
+    <button class="tab-btn active" aria-pressed="true" aria-controls="tab-ved">ВЭД</button>
+    <button class="tab-btn" id="productsTabButton" aria-pressed="false" aria-controls="tab-products">Векселя</button>
+    <button class="tab-btn" aria-pressed="false" aria-controls="tab-kpi">Премия</button>
+    <button class="tab-btn" aria-pressed="false" aria-controls="tab-audit">Тайник</button>
+  </nav>
+  <noscript><p class="card">Для работы калькуляторов включите JavaScript в настройках браузера.</p></noscript>
+
+  <div id="tab-ved" class="tab-content active">
+    <div class="card ved-start">
+      <h2>Расчёт международного платежа</h2>
+      <div class="row"><label for="vedMode">Как проходит платёж</label>
+      <select id="vedMode"><option value="bank">Банковский перевод</option><option value="import">Импорт в USDT</option><option value="export">Экспорт в USDT</option></select></div>
+    </div>
+    <div id="bankPanel">
+    <div class="grid">
+      <div class="card">
+        <h2>Параметры ВЭД-платежа</h2>
+        <div class="row">
+          <label for="vedClientType">Статус клиента</label>
+          <select id="vedClientType">
+            <option value="ul">Юридическое лицо / ИП (0,3% + НДС)</option>
+            <option value="fl">Физическое лицо (0,5% + НДС)</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="vedCurr">Валюта инвойса</label>
+          <select id="vedCurr">
+            <option value="CNY">CNY (Юань)</option>
+            <option value="USD">USD (Доллар США)</option>
+            <option value="EUR">EUR (Евро)</option>
+            <option value="AED">AED (Дирхам ОАЭ)</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="vedAmount">Сумма по инвойсу (в валюте)</label>
+          <input type="text" inputmode="decimal" id="vedAmount" value="100000">
+        </div>
+        <div class="row">
+          <label for="vedRate">Курс ЦБ (фикс до 18:00)<span class="sub">Укажите актуальный курс ЦБ</span></label>
+          <input type="text" inputmode="decimal" id="vedRate" placeholder="Курс заявки">
+        </div>
+        <div id="vedMinWarn" style="margin-top:8px;"></div>
+        <p class="hint">При оплате до 18:00 текущего дня действует курс ЦБ по условиям скрипта. Оплата через кассу или приложение ПСБ либо по реквизитам из другого банка.</p>
+      </div>
+
+      <div class="card">
+        <h2>Итоговый расчет и КП для клиента</h2>
+        <div class="result-box">
+          <div class="res-line"><span>Тело платежа в рублях (по ЦБ):</span><strong id="vRubBody">—</strong></div>
+          <div class="res-line"><span>Тариф А7 (<span id="vRatePct">0,3%</span>):</span><strong id="vCommBase">—</strong></div>
+          <div class="res-line"><span>НДС 22% на комиссию:</span><strong id="vCommVat">—</strong></div>
+          <div class="res-line"><span>Итого комиссия с НДС:</span><strong id="vCommTotal" style="color:var(--gold);">—</strong></div>
+          <div class="res-line big"><span>Всего к оплате в рублях:</span><strong id="vGrandTotal">—</strong></div>
+        </div>
+        
+        <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn" id="bankCopy">Скопировать расчёт для клиента</button>
+          
+        </div>
+
+        <div style="margin-top: 14px; font-size: 12px; color: var(--muted);">
+          <strong>Пакет документов:</strong><br>
+          <span id="vDocsList">• Контракт, инвойс, бизнес-лицензия получателя.<br>• ВБК — по требованиям банка валютного контроля (в скрипте указан контракт свыше 3 млн ₽).</span>
+        </div>
+      </div>
+    </div>
+    </div>
+<div id="cmpPanel"><details class="card fold"><summary>Сравнить банк и USDT по этому инвойсу</summary><p class="hint">Расчёт покупки валюты для одного импортного инвойса. Используются сумма, валюта, статус клиента и курс ЦБ из формы выше. Для физлица вариант USDT доступен резиденту РФ.</p><div class="row"><label for="cmpFx">USDT за 1 единицу валюты инвойса по котировке</label><input type="number" inputmode="decimal" id="cmpFx" min="1e-08" step="any" value=""></div><div class="row"><label for="cmpRate">Рубли за 1 USDT по заявке</label><input type="number" inputmode="decimal" id="cmpRate" min="1e-08" step="any" value=""></div><div class="res-line"><span>Для оплаты, USDT</span><strong id="cmpUnits">—</strong></div><div class="res-line"><span>Перевод через банк с комиссией и НДС</span><strong id="cmpBank">—</strong></div><div class="res-line"><span>Комиссия варианта USDT</span><strong id="cmpFee">—</strong></div><div class="res-line"><span>Вариант USDT с комиссией</span><strong id="cmpTotal">—</strong></div><div class="res-line"><span>Разница в расходах</span><strong id="cmpDifference">—</strong></div><p class="hint">Для сравнения комиссия USDT прибавляется сверху. Порядок удержания и НДС по этому варианту уточните в заявке. Банк — 3–7 рабочих дней. По памятке отправка USDT при поступлении рублей до 14:00 МСК — в тот же день, позже — на следующий.</p><button class="btn" id="cmpCopy" disabled>Скопировать сравнение для клиента</button></details></div>
+    <div id="usdtPanel" hidden>
+      <div class="grid">
+        <section class="card">
+          <h2 id="usdtTitle">Импорт в USDT</h2>
+          <p id="usdtWho"></p>
+          <div class="row"><label for="usdtAmount">Сумма сделки, USDT</label><input type="number" min="0" step="any" id="usdtAmount" placeholder="Сумма"></div>
+          <div class="row"><label for="usdtRate">Курс заявки, ₽ за 1 USDT<span class="sub">Рыночный курс фиксируется для платежа в день оформления.</span></label><input type="number" min="0" step="any" id="usdtRate" placeholder="По заявке"></div>
+          <p class="hint">Сеть TRC20. Минимальная сумма платежа по памятке — 0 ₽. Минимальная комиссия за платёж — 30 000 ₽.</p>
+        </section>
+        <section class="card">
+          <h2>Расчёт комиссии агента</h2>
+          <div class="result-box" aria-live="polite">
+          <div class="res-line"><span>Рублёвый эквивалент</span><strong id="usdtRub">—</strong></div>
+          <div class="res-line big"><span>Комиссия за платёж</span><strong id="usdtFee">—</strong></div>
+          <p class="hint" id="usdtNote"></p></div>
+          <p id="usdtTerm"></p>
+          <p class="hint">Памятка от 27.10.2026 устанавливает 0,7% от рублёвого эквивалента, минимум 30 000 ₽. Порядок учёта НДС и удержания комиссии уточняется в заявке.</p>
+          <button class="btn" id="usdtCopy" disabled>Скопировать расчёт для клиента</button>
+        </section>
+      </div>
+      <div class="card"><h2>Документы по операции</h2><p>Агентский договор, платёжное поручение, акт-отчёт агента и подтверждение транзакции в блокчейне.</p></div>
+    </div>
+    <span id="copyStatus" role="status"></span>
+    <textarea id="quoteFallback" hidden readonly aria-label="Текст расчёта для копирования"></textarea>
+  </div>
+
+  <div id="tab-products" class="tab-content" hidden>
+<details class="card fold" open><summary>Калькулятор процентного векселя</summary><div class="row"><label for="billCurrency">Валюта номинала</label><select id="billCurrency"><option value="RUB">RUB</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="CNY">CNY</option><option value="AED">AED</option></select></div><div class="row"><label for="billAmount">Номинал в выбранной валюте</label><input type="number" inputmode="decimal" id="billAmount" min="0.01" step="0.01" value=""></div><div class="row"><label for="billDays">Срок начисления, календарных дней</label><input type="number" inputmode="decimal" id="billDays" min="7" step="1" value=""></div><div id="billRubFields"><div class="row"><label for="billSchedule">Таблица условий</label><select id="billSchedule"><option value="card">Карточка А7 / ПСБ</option><option value="slides">Презентация «Вексель А7»</option></select></div><div class="row"><label for="billKey">Ключевая ставка на дату выдачи, %</label><input type="number" inputmode="decimal" id="billKey" min="0" step="any" value=""></div></div><div class="res-line"><span>Годовая ставка</span><strong id="billYield">—</strong></div><div class="res-line"><span>Проценты за срок</span><strong id="billGain">—</strong></div><div class="res-line"><span>Номинал и проценты</span><strong id="billTotal">—</strong></div><p class="hint">Оценка по простым процентам за фактические дни из расчёта 365 дней в году. Результат в валюте номинала. Применимую таблицу и условия выпуска подтвердите по сделке.</p><p class="hint" id="billBoundary" hidden>Ровно 350 млн ₽: карточка включает сумму в нижний диапазон, презентация начинает верхний диапазон с этой суммы. Сверьте условия выпуска.</p></details>
+    <details class="card fold product"><summary>Векселя А7 · условия по видам</summary>
+      <dl class="notes">
+        <dt>Платёжный валютный вексель</dt><dd>Для будущего платежа поставщику. Способ оплаты согласуется в ВЭД-контракте. Валюты — USD, EUR, CNY, AED, другие по согласованию. Срок от 7 дней. Проценты выплачиваются при погашении по условиям векселя.</dd>
+        <dt>Процентный валютный вексель</dt><dd>В презентации векселя указаны 2,5% годовых на 7–13 календарных дней и 10% годовых от 14 дней. В материалах Sinosure для сценария с отсрочкой указаны 10% годовых от 31 дня. Для предложения клиенту подтвердите применимый срок и ставку по условиям выпуска.</dd>
+        <dt>Рублёвый вексель</dt><dd>Ключевая ставка ЦБ фиксируется на дату оформления. Поправка к ставке зависит от срока и номинала.</dd>
+      </dl>
+      <table class="bill-rates" id="rubleCardRates">
+        <caption>Годовая ставка на карточке А7 и ПСБ · в скобках надбавка к ключевой ставке, п. п.</caption>
+        <thead><tr><th scope="col">Срок</th><th scope="col">До 350 млн ₽</th><th scope="col">Свыше 350 млн ₽</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">7–13 дней</th><td>14,5% (+0,5)</td><td>15% (+1)</td></tr>
+          <tr><th scope="row">14–30 дней</th><td>14,75% (+0,75)</td><td>15,25% (+1,25)</td></tr>
+          <tr><th scope="row">31–90 дней</th><td>16,5% (+2,5)</td><td>17,5% (+3,5)</td></tr>
+          <tr><th scope="row">От 91 дня</th><td>17% (+3)</td><td>18% (+4)</td></tr>
+        </tbody>
+      </table>
+      <p class="hint">Цифры на карточке рассчитаны при ключевой ставке 14%. При выдаче применяются ставка ЦБ на дату выпуска и условия конкретного векселя. Для суммы ровно 350 млн ₽ уточните диапазон: на карточке вторая группа начинается «свыше 350 млн», на главной странице А7 — «от 350 млн». <a href="https://www.a7.ru/">Условия А7</a>.</p>
+      <details><summary>Для сверки · таблица из презентации «Вексель А7»</summary>
+      <table class="bill-rates">
+        <caption>Поправка к ключевой ставке, процентные пункты</caption>
+        <thead><tr><th scope="col">Срок</th><th scope="col">До 350 млн ₽</th><th scope="col">От 350 млн ₽</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">7–13 дней</th><td>−0,50</td><td>−0,50</td></tr>
+          <tr><th scope="row">14–30 дней</th><td>0</td><td>0</td></tr>
+          <tr><th scope="row">31–90 дней</th><td>+0,75</td><td>+1,25</td></tr>
+          <tr><th scope="row">От 91 дня</th><td>+1,50</td><td>+2,00</td></tr>
+        </tbody>
+      </table>
+      </details>
+      <p class="hint">«Вексель А7», стр. 6, 9, 11, 13–14. Сценарий с отсрочкой — Sinosure Capital Strategy, стр. 8.</p>
+    </details>
+    <details class="card fold product" id="virtualCards" aria-labelledby="virtualCardsTitle"><summary id="virtualCardsTitle">Виртуальные карты А7</summary>
+      <table class="bill-rates" id="virtualCardFees">
+        <caption>Стоимость и комиссии по памятке «Виртуальная карта»</caption>
+        <thead><tr><th scope="col">Условие</th><th scope="col">Для путешествий</th><th scope="col">Для подписок</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Стоимость карты</th><td>3 000 ₽</td><td>5 000 ₽</td></tr>
+          <tr><th scope="row">Комиссия за транзакцию</th><td>0,60 $ + 0,2% суммы</td><td>0,50 $</td></tr>
+          <tr><th scope="row">Трансграничная комиссия</th><td>0,5%</td><td>1%</td></tr>
+          <tr><th scope="row">Пополнение через СБП</th><td>3%</td><td>3%</td></tr>
+          <tr><th scope="row">Пополнение в A7A5</th><td>Без комиссии</td><td>Без комиссии</td></tr>
+          <tr><th scope="row">Приветственный бонус клиенту</th><td>25 $</td><td>25 $</td></tr>
+        </tbody>
+      </table>
+      <p>Обе карты поддерживают покупки за границей, бесконтактную оплату NFC и подтверждение по 3D Secure. Для карты «Для подписок» также указаны зарубежные сервисы, покупки в App Store и Google Play и автопродление подписок.</p>
+      <p class="hint">По памятке заполнение анкеты занимает около двух минут. Выпуск указан как мгновенный. В личном кабинете доступны баланс, история операций и статус карты.</p>
+    </details>
+    <details class="card fold product"><summary>Sinosure · отсрочка по поставке из Китая</summary>
+      <p>Китайский поставщик страхует риск неоплаты и может предоставить импортёру отсрочку. Минимальный страховой лимит по обеим презентациям — 100 000 USD. В «SinoSure A7» указана отсрочка до 120 дней, в «Sinosure Capital Strategy» — до 90 дней. Для конкретной поставки срок согласуют с поставщиком и фиксируют в договоре в пределах одобренных условий.</p>
+      <div class="grid">
+        <div>
+          <h3>Платежи по поставке · модель 20/80</h3>
+          <div class="row"><label for="sinoInvoice">Стоимость поставки, USD</label>
+            <input id="sinoInvoice" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Сумма"></div>
+          <dl class="details" aria-live="polite">
+            <dt>Аванс поставщику · 20%</dt><dd id="sinoAdvance">—</dd>
+            <dt>Остаток с отсрочкой · 80%</dt><dd id="sinoDeferred">—</dd>
+          </dl>
+        </div>
+        <div>
+          <h3>Разовый платёж по лимиту</h3>
+          <div class="row"><label for="sinoLimit">Установленный лимит, USD</label>
+            <input id="sinoLimit" type="number" min="100000" step="0.01" inputmode="decimal" placeholder="От 100 000"></div>
+          <dl class="details" aria-live="polite"><dt>Оценка при 1,5% лимита</dt><dd id="sinoLimitFee">—</dd></dl>
+          <p class="hint" id="sinoLimitNote" role="status">В презентации 0% годовых за пользование средствами и ориентировочно 1,5% разово от установленного лимита. Точная сумма указывается в предложении.</p>
+        </div>
+      </div>
+<h3>Доход за время отсрочки</h3><div class="row"><label for="sinoDays">Согласованная отсрочка, дней</label><input type="number" inputmode="decimal" id="sinoDays" min="31" step="1" max="120" value=""></div><div class="res-line"><span>Проценты на сумму отсрочки, USD</span><strong id="sinoInterest">—</strong></div><div class="res-line"><span>Доход за вычетом сбора, USD</span><strong id="sinoBalance">—</strong></div><p class="hint" id="sinoScenario"></p>
+      <details><summary>Кому подходит и как оформляется</summary>
+        <p>Ориентиры из презентации для предварительного разговора — юрлицо старше двух лет, годовой оборот от 100 млн ₽, действующий бизнес и официальный импорт из Китая. Также проверяются задолженность, судебные дела и номенклатура товаров.</p>
+        <ol><li>Пройти предварительную оценку компании, подготовить досье и кредитно-рейтинговый отчёт, получить ID импортёра при аккредитации.</li>
+        <li>Согласовать условия с поставщиком. В ходе андеррайтинга ответить на запросы Sinosure и устранить замечания.</li>
+        <li>Получить решение по лимиту и полис. В обеих презентациях указан средний срок утверждения 20 рабочих дней, в модели продаж — ориентир 21 рабочий день.</li></ol>
+      </details>
+      <p class="hint">«SinoSure A7», стр. 2–6, и «Sinosure Capital Strategy», стр. 4–7. Премия КМ рассчитывается во вкладке «Премия» от суммы первого этапа сделки в рублях.</p>
+    </details>
+    <details class="card fold product" id="goldCertificate"><summary>Росвексель · золотой сертификат</summary>
+      <p>По сертификату можно выбрать слитки общим весом от 10 г. При прямой покупке физическое золото доступно от 1 г. Для оформления сертификата выберите слитки и срок, подайте заявку в личном кабинете, подпишите договор и оплатите в течение 24 часов после его заключения.</p>
+      <h3>Цена сертификата с дисконтом</h3>
+<div class="row"><label for="goldMode">Как указана цена</label><select id="goldMode"><option value="total">Цена всех слитков</option><option value="weight">Масса и цена за грамм</option></select></div><div id="goldByWeight" hidden><div class="row"><label for="goldWeight">Общая масса слитков, г</label><input type="number" inputmode="decimal" id="goldWeight" min="10" step="any" value=""></div><div class="row"><label for="goldGramPrice">Цена за грамм из предложения, ₽</label><input type="number" inputmode="decimal" id="goldGramPrice" min="0.01" step="0.01" value=""></div><div class="res-line"><span>Стоимость до скидки</span><strong id="goldBefore">—</strong></div></div>
+      <div class="row" id="goldByTotal"><label for="goldRetail">Цена выбранных слитков без скидки, ₽<span class="sub">Введите общую цену из предложения Росвекселя, без доставки.</span></label>
+        <input id="goldRetail" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Из предложения"></div>
+      <div class="row"><label for="goldDiscount">Срок и скидка при покупке</label>
+        <select id="goldDiscount"><option value="1">3 месяца · 1%</option><option value="2">6 месяцев · 2%</option><option value="3">9 месяцев · 3%</option><option value="5">12 месяцев · 5%</option></select></div>
+      <dl class="details" aria-live="polite"><dt>Скидка, ₽</dt><dd id="certSavings">—</dd><dt>Расчётная цена покупки, ₽</dt><dd id="certPrice">—</dd></dl>
+      <h3>Что получит клиент</h3>
+      <dl class="notes">
+        <dt>В срок · рубли</dt><dd>Клиент предъявляет вексель и получает сумму платежа по векселю. Расчёт ведётся по номиналу. В презентации также упомянуты выплата по выросшей цене и продление сертификата. Такие варианты нужно подтвердить в договоре клиента.</dd>
+        <dt>В срок · физическое золото</dt><dd>Поручение на приобретение слитков подают не позднее чем за 5 рабочих дней до срока платежа. По правилам вознаграждение за исполнение поручения составляет 0,1% стоимости приобретаемых слитков, максимум 5 000 ₽. При пропуске срока поручения применяется денежное погашение.</dd>
+        <dt>До срока · выкуп векселя</dt><dd>По заявлению клиента цена выкупа составляет 85% от суммы платежа по векселю. Скидка при покупке и условия досрочного выкупа рассчитываются отдельно.</dd>
+      </dl>
+      <p class="hint">В вопросах и ответах присланной памятки указан порог 50 г. В форме заказа Росвекселя и отдельном листе сертификата указан минимум 10 г. Условия конкретной сделки определяет подписанный договор. <a href="https://www.rsvx.ru/">Форма заказа</a> · <a href="https://www.rsvx.ru/docs/gold-certificate-rules.pdf">Правила, пп. 6.3, 6.6–6.11</a>.</p>
+    </details>
+  </div>
+
+  <div id="tab-kpi" class="tab-content" hidden>
+    <section class="card">
+      <div class="row"><label for="month">Расчётный месяц</label>
+        <select id="month"><option value="2026-12">Декабрь 2026</option></select>
+      </div>
+      <p class="hint" id="monthSave" role="status"></p>
+      <p class="hint" id="forecastNote" hidden>Оценка по правилам мотивации IV квартала 2026 года. Условия на выбранный период требуют подтверждения.</p>
+    </section>
+  <section class="summary" aria-label="Результат расчёта" aria-live="polite">
+    <div class="sum-grid">
+      <div class="sum-item primary"><span>Расчётная премия за месяц</span><strong id="outBonus">—</strong></div>
+      <div class="sum-item"><span>Интегральный KPI</span><strong id="outKpi">—</strong></div>
+
+      <div class="sum-item"><span>С окладом до НДФЛ</span><strong id="outGross">—</strong></div>
+      <div class="sum-item total"><span>На руки, оценка</span><strong id="outNet">—</strong></div>
+    </div>
+    <details class="summary-breakdown"><summary>Состав премии и НДФЛ</summary>
+    <dl class="details">
+      <dt>База премии</dt><dd id="outBase">—</dd>
+      <dt>Коэффициент QI / понижающий коэффициент</dt><dd id="outFactors">—</dd>
+      <dt>Премия по KPI до удержаний</dt><dd id="outMain">—</dd>
+      <dt>Дополнительная мотивация</dt><dd id="outDop">—</dd>
+      <dt>В том числе за портфель векселей</dt><dd id="outPort">—</dd>
+      <dt>За золото · стандартные / нестандартные</dt><dd id="outGold">—</dd>
+      <dt>Удержания за пакеты</dt><dd id="outFines">—</dd>
+      <dt>НДФЛ за месяц, оценка</dt><dd id="outTax">—</dd>
+    </dl>
+    <p class="hint">Оценка НДФЛ для резидента РФ по основной шкале, без дополнительных вычетов за расчётный месяц. <a href="https://www.nalog.gov.ru/nu/" style="color:inherit">Ставки ФНС</a></p>
+    </details>
+    <p class="alert" id="validation" hidden></p>
+    <p class="alert" id="pkAlert" hidden>Коэффициент ×0,5 применён один раз. План по векселям выполнен менее чем на 100% или интегральный KPI ниже 50%.</p>
+    <p class="hint" id="payNote"></p>
+  </section>
+    <div class="card">
+    <h2>Оклад и НДФЛ</h2>
+    <div class="row"><label for="salary">Месячный оклад до НДФЛ, ₽</label><input type="number" id="salary" value="" placeholder="Введите оклад" min="0" required step="0.01"></div>
+    <div class="row"><label for="priorBase">Налоговая база до начала месяца, ₽<span class="sub">По обычной зарплате у этого работодателя с января, с учётом вычетов. Введите сумму для оценки выплаты на руки.</span></label>
+      <input type="number" id="priorBase" min="0" step="0.01" placeholder="С начала года"></div>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>Основные KPI · база премии 50% оклада</h2>
+        <details class="rules"><summary>Как считается KPI</summary><p class="hint">Правила премирования КМ — «Мотивация Розницы Q4 2026», стр. 2 и 10. Факт по векселям учитывается по приросту портфеля без множителей за срок.</p></details>
+        <div class="row">
+          <label for="vecPlan">Прирост портфеля векселей (60%)<span class="sub">План и факт в тыс. ₽. Факт = остаток на конец месяца минус остаток на начало. Максимум выполнения — 200%.</span></label>
+          <div class="inputs">
+            <span class="field-pair"><span>План</span><input type="number" id="vecPlan" step="any" required aria-label="План прироста векселей" min="0" placeholder="План" title="План"></span>
+            <span class="field-pair"><span>Факт</span><input type="number" id="vecFact" step="any" required aria-label="Факт прироста векселей" value="0" title="Факт"></span>
+            <span class="pct-pill" id="vecPct">100%</span>
+          </div>
+        </div>
+        <div class="row">
+          <label for="vedPlan">Объем ВЭД (30%)<span class="sub">План / Факт, тыс. ₽ (порог 200%)</span></label>
+          <div class="inputs">
+            <span class="field-pair"><span>План</span><input type="number" id="vedPlan" step="any" required aria-label="План ВЭД" min="0" placeholder="План" title="План"></span>
+            <span class="field-pair"><span>Факт</span><input type="number" id="vedFact" step="any" required aria-label="Факт ВЭД" min="0" value="0" title="Факт"></span>
+            <span class="pct-pill" id="vedPct">100%</span>
+          </div>
+        </div>
+<div class="row"><label for="psbMode">Командный показатель ПСБ</label><select id="psbMode"><option value="manual">Ввести результат из отчёта</option><option value="auto">Рассчитать по показателям</option></select></div><div id="psbInputs" hidden><div class="row"><label for="psbStaff">Штатные единицы в отчёте</label><input type="number" inputmode="decimal" id="psbStaff" min="0.01" step="any" value="1"></div><div class="row"><label for="psbInv">Инвестиционные продукты, ₽</label><input type="number" inputmode="decimal" id="psbInv" min="0" step="0.01" value="0"></div><div class="row"><label for="psbDep">Вклады, ₽</label><input type="number" inputmode="decimal" id="psbDep" min="0" step="0.01" value="0"></div><div class="row"><label for="psbIns">Новые страховые коробки, шт.</label><input type="number" inputmode="decimal" id="psbIns" min="0" step="1" value="0"></div><div class="row"><label for="psbLoan">Кредитные продукты, шт.</label><input type="number" inputmode="decimal" id="psbLoan" min="0" step="1" value="0"></div><div class="row"><label for="psbCards">Активированные дебетовые карты, шт.</label><input type="number" inputmode="decimal" id="psbCards" min="0" step="1" value="0"></div><p class="hint">Нормы на штатную единицу: инвестиции 300 тыс. ₽ (30%), вклады 5 млн ₽ (20%), коробки 2 шт. (20%), кредиты 1 шт. (15%), дебетовые карты 2 шт. (15%). Итоговый показатель ПСБ для КМ ограничен 200%. Используйте продажи, зачтённые в отчёте ПСБ. Источник — мотивация, стр. 4–6.</p><div class="res-line"><span>Расчётное выполнение команды</span><strong id="psbCalculated">—</strong></div></div>
+        <div class="row" id="psbManual">
+          <label for="psbPct">Командный ПСБ (10%)<span class="sub">Выполнение команды, % (макс 200%)</span></label>
+          <div class="inputs">
+            <input type="number" id="psbPct" value="0" min="0" step="any" required>
+            <span class="pct-pill" id="psbWeight">10%</span>
+          </div>
+        </div>
+      </div>
+
+      <details class="card fold">
+        <summary>Качество сервиса и удержания</summary>
+<div class="row"><label for="qualityMode">Индекс качества офиса</label><select id="qualityMode"><option value="manual">Ввести результат из отчёта</option><option value="auto">Рассчитать по показателям</option></select></div><div id="qualityInputs" hidden><div class="row"><label for="rawAudit">Средний результат анкет, %</label><input type="number" inputmode="decimal" id="rawAudit" min="0" step="any" max="100" value=""></div><div class="row"><label for="rawCsi">Индекс CSI, от 0 до 10</label><input type="number" inputmode="decimal" id="rawCsi" min="0" step="any" max="10" value=""></div><div class="row"><label for="rawNps">Индекс NPS, от −100 до 100</label><input type="number" inputmode="decimal" id="rawNps" min="-100" step="any" max="100" value=""></div><div class="res-line"><span>Индекс и базовый коэффициент QI</span><strong id="qualityCalculated">—</strong></div><p class="hint">Баллы анкет, CSI и NPS взвешиваются как 50%, 40% и 10%. Персональные корректировки применяются после определения уровня. Источник — мотивация, стр. 9.</p></div>
+        <div class="row" id="qualityManual">
+          <label for="qiLevel">Базовый QI офиса</label>
+          <select id="qiLevel">
+            <option value="0.5">До 61% (×0,5)</option>
+            <option value="0.8">61 – 79,99% (×0,8)</option>
+            <option value="1.0" selected>80 – 95,99% (×1,0)</option>
+            <option value="1.3">96 – 100% (×1,3)</option>
+          </select>
+        </div>
+        <label class="check-row"><input type="checkbox" id="geoBoost"> 5+ подтверждённых отзывов на Яндекс Картах / 2ГИС (+5% к QI)</label>
+        <label class="check-row"><input type="checkbox" id="qiAlert"> Обоснованная жалоба клиента или фрод в звонках (-1 уровень QI)</label>
+        <div class="row" style="margin-top:12px;">
+          <label for="fines">Просроченные первичные и закрывающие пакеты, шт.<span class="sub">2 500 ₽ за каждый пакет</span></label>
+          <input type="number" id="fines" value="0" min="0">
+        </div>
+      </details>
+    </div>
+
+    <div>
+      <details class="card fold">
+        <summary>Дополнительная мотивация</summary>
+        <div class="row" id="averageRow">
+          <label for="avgPort">Среднедневной портфель векселей, тыс. ₽<span class="sub">Сумма остатков за каждый календарный день месяца / число дней. Ставка 0,1% годовых.</span></label>
+          <input type="number" id="avgPort" value="0" min="0" step="any">
+        </div>
+        <div class="row">
+          <label for="goldVol">Золото · стандартные сделки, тыс. ₽<span class="sub">0,24% от продаж. При выполнении месячного порога КМ в 8 млн ₽ — 0,4%.</span></label>
+          <input type="number" id="goldVol" value="0" min="0" step="any">
+        </div>
+        <div class="row">
+          <label for="goldMargin">Золото · маржа нестандартных сделок, тыс. ₽<span class="sub">25% от маржи при любом выполнении плана.</span></label>
+          <input type="number" id="goldMargin" value="0" min="0" step="any">
+        </div>
+        <div class="row">
+          <label for="goldEligible">Объём, зачтённый в месячный порог по золоту, тыс. ₽<span class="sub">При стандартных сделках можно оставить пустым — порог считается по сумме продаж. При смешанных продажах введите зачтённый объём из отчёта.</span></label>
+          <input type="number" id="goldEligible" min="0" step="any" placeholder="По продажам">
+        </div>
+        <div class="row">
+          <label for="sinoVol">Sinosure, 1-й этап (тыс. ₽)<span class="sub">7% от суммы первого этапа сделки. Сумму введите в тысячах рублей.</span></label>
+          <input type="number" id="sinoVol" value="0" min="0" step="any">
+        </div>
+        <div class="row">
+          <label for="cardsCnt">Виртуальные карты А7 (шт.)<span class="sub">300 ₽ за выпущенную карту, закреплённую в Финмарте за менеджером и офисом</span></label>
+          <input type="number" id="cardsCnt" value="0" min="0">
+        </div>
+        <div class="row">
+          <label for="bankiCnt">Отзывы Банки.ру на «5» (шт.)<span class="sub">1 000 ₽ за отзыв, размещённый клиентом и прошедший проверку</span></label>
+          <input type="number" id="bankiCnt" value="0" min="0">
+        </div>
+        <div class="row">
+          <label for="rkoNew">Открытые счета РКО ПСБ (0–12 / 12+ мес.)<span class="sub">2 500 ₽ и 3 700 ₽ (с 01.10.26)</span></label>
+          <div class="inputs">
+            <span class="field-pair"><span>ЮЛ 0–12 мес.</span><input type="number" id="rkoNew" value="0" min="0" style="width:65px" title="ЮЛ 0-12 мес"></span>
+            <span class="field-pair"><span>ЮЛ 12+ мес.</span><input type="number" id="rkoOld" value="0" min="0" style="width:65px" title="ЮЛ 12+ мес"></span>
+          </div>
+        </div>
+        <div class="row">
+          <label for="rkoCross">Кросс-бонусы РКО (руб.)<span class="sub">Введите сумму за зачтённые события. Обороты от 200 000 ₽ расходных операций за три месяца — 800 ₽, эквайринг — 600 ₽, зарплатный проект — 1 000 ₽.</span></label>
+          <input type="number" id="rkoCross" value="0" min="0" step="0.01">
+        </div>
+      </details>
+    </div>
+  </div>
+
+
+  </div>
+
+  <div id="tab-audit" class="tab-content" hidden>
+    <div class="card">
+      <h2>Аудит клиентского опыта <button class="btn btn-outline" id="auditReset">Сбросить</button></h2>
+      <p>Сценарий проверки — покупка автомобиля в Китае. Цель — 2 балла по каждому критерию аудита.</p>
+      <p id="auditCount" class="hint" aria-live="polite"></p>
+      <div class="progress-bar"><div class="progress-fill" id="auditProgress"></div></div>
+    </div>
+    <div class="grid"><section class="card"><h3>1. Подготовить офис</h3>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Проверить вывеску и освещение, банкомат, электронную очередь и экраны курсов. При неисправности сразу оформить заявку.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Проверить чистоту зала, наличие буклетов и порядок на рабочем столе. Убрать еду и посуду.</span></label>
+      </section>
+<section class="card"><h3>2. Встретить клиента</h3>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Подойти сразу, поздороваться, уточнить цель визита и есть ли запись.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Помочь с талоном, проводить к специалисту или предложить место в зоне ожидания.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Сразу предложить воду, чай или кофе.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>При ожидании 7–10 минут подойти повторно. По скрипту более 10 минут без внимания — потеря 2 баллов.</span></label>
+      </section>
+<section class="card"><h3>3. Начать консультацию</h3>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Соблюсти дресс-код: тёмно-синяя или красная форма, бейдж.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Встать, улыбнуться, представиться и узнать, как обращаться к клиенту. К повторному клиенту обратиться по имени и отчеству.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Подтвердить запрос: покупка автомобиля в Китае, оформление цифрового векселя или оплата поставщику.</span></label>
+      </section>
+<section class="card"><h3>4. Представить цифровой вексель</h3>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Объяснить назначение электронного векселя для расчётов, в том числе за рубежом.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Рассказать о возможности передать вексель другому лицу.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Объяснить возможность конвертации в A7A5 в сетях Tron или Ethereum, если это предусмотрено условиями.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Рассказать о получении валюты за рубежом или рублей в офисах А7.</span></label>
+      </section>
+<section class="card"><h3>5. Уточнить параметры и оформить</h3>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Спросить, оформлял ли клиент вексель на сайте.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Выяснить цель и сценарий использования.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Уточнить валюту и способ использования.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Объяснить порядок оформления и основные условия.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Обсудить оплату: картой ПСБ в офисе — комиссия 0,5%, по реквизитам — до трёх рабочих дней.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Проверить паспорт в УФ, сверить телефон с заказом и помочь с оплатой.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>При сбое извиниться, объяснить следующее действие и назвать время продолжения.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Показать места подписи, сверить подпись с паспортом и выдать комплект в брендированной папке.</span></label>
+      </section>
+<section class="card"><h3>6. Подобрать продукты и завершить встречу</h3>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Для покупки авто предложить ВЭД. Уточнить статус клиента, сумму, валюту и направление. Согласовать с получателем юрисдикцию и банк плательщика.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Предложить один-два продукта по задаче: например, А7 Логистику для доставки автомобиля или валютный вексель для будущих платежей.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Предложить личный кабинет и объяснить возможности дистанционного оформления.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Предложить отправить материалы удобным способом.</span></label>
+        <label class="check-row"><input type="checkbox" class="audit-cb"><span>Встать, поблагодарить за визит и попрощаться.</span></label>
+      </section></div>
+    <details class="card"><summary>Подсказки для консультации по продуктам</summary>
+      <dl class="notes">
+        <dt>Валютный и рублёвый векселя</dt><dd>Уточнить валюту будущих расходов, срок и задачу клиента. Ставки по срокам и сценарий с отсрочкой приведены во вкладке «Векселя».</dd>
+        <dt>Sinosure и А7 Логистика</dt><dd>При импорте из Китая обсудить отсрочку оплаты поставщику либо доставку, таможенное оформление и страхование.</dd>
+        <dt>Виртуальная карта</dt><dd>Уточнить, нужны ли клиенту покупки в поездке или регулярные списания за сервисы. Сравнить стоимость и комиссии двух карт во вкладке «Векселя».</dd>
+        <dt>Золотой сертификат</dt><dd>При интересе к золоту уточнить, нужен ли слиток сейчас или по окончании срока сертификата. В разделе продуктов можно рассчитать цену со скидкой и проверить условия погашения.</dd>
+        <dt>Акции</dt><dd>Назвать действующие предложения и рассчитать выгоду для выбранного сценария.</dd>
+      </dl>
+    </details>
+<details class="card fold"><summary>Кросс-продажи А7 и ПСБ</summary><dl class="notes"><dt>А7 · покупка или продажа валюты</dt><dd>ВЭД, процентный вексель, доходный остаток, международная карта, Росвексель, цифровой вексель, продукты ПСБ.</dd><dt>А7 · ВЭД для ЮЛ</dt><dd>Процентный вексель, Sinosure, А7 Логистика, продукты ПСБ.</dd><dt>А7 · ВЭД для ФЛ</dt><dd>Процентный вексель, доходный остаток, Росвексель, цифровой вексель, международная карта, продукты ПСБ.</dd><dt>А7 · процентный вексель для ЮЛ</dt><dd>ВЭД, Sinosure, А7 Логистика, продукты ПСБ.</dd><dt>А7 · процентный вексель для ФЛ</dt><dd>ВЭД, доходный остаток, Росвексель, цифровой вексель, международная карта, продукты ПСБ.</dd><dt>ПСБ · кредитование</dt><dd>При обращении за потребительским кредитом, банковским страхованием, кредитной картой или коробочным продуктом: дебетовая карта, перевод пенсии, ИЗП, программа долгосрочных сбережений, ВЭД А7, международная карта.</dd><dt>ПСБ · сбережения</dt><dd>При интересе к вкладу, накопительному счёту, страхованию жизни, инвестициям или ПДС: коробочное страхование, дебетовая и кредитная карты, перевод пенсии, ИЗП, ВЭД А7, процентный вексель, доходный остаток, Росвексель, международная карта, цифровой вексель.</dd><dt>ПСБ · сервис</dt><dd>Для клиента с запросом на дебетовую карту, перевод пенсии или ИЗП: коробочное страхование, кредитная карта, программа долгосрочных сбережений, вклад, накопительный счёт, потребительский кредит со страхованием, ВЭД А7, международная карта, цифровой вексель, доходный остаток.</dd></dl><details><summary>Передача клиента в ПСБ по цели визита</summary><dl class="notes"><dt>Новый клиент</dt><dd>Обмен валюты свыше 3 тыс. — ОРС, менее 3 тыс. — дебетовая карта. ВЭД физлица свыше 500 тыс. — ОРС, менее 500 тыс. — дебетовая карта. Юрлицо с запросом на ВЭД без РКО — РКО.</dd><dt>Действующий клиент</dt><dd>При обмене валюты без дебетовой карты действуют те же пороги. Юрлицо с ВЭД и РКО в ПСБ — кредитование. Юрлицо с процентным векселем — ОРС. Для виртуальной карты A7A5 отдельное направление передачи на схеме не указано.</dd></dl><p class="hint">Пороговые значения приведены как на стр. 11. На точной границе уточните маршрут в офисе.</p></details><p class="hint">Модель продаж, стр. 9–11. Подбирайте предложение по запросу клиента. При интересе к продуктам ПСБ подключите сотрудника банка.</p></details><details class="card fold"><summary>Сроки оформления по продуктам</summary><dl class="notes"><dt>ВЭД</dt><dd>Сбор документов — 30 мин, комплаенс — 30 мин, оформление и подписание — 1 ч, оплата — 15 мин. Проведение платежа — 3–7 рабочих дней.</dd><dt>Процентный вексель и доходный остаток</dt><dd>Сбор документов — 30 мин, комплаенс — 30 мин, пакет и подписание — 1 ч, оплата — 15 мин, закрывающие документы — 15 мин.</dd><dt>Международная карта и Росвексель</dt><dd>Регистрация в личном кабинете — 30 мин, комплаенс — 1 ч, оформление в личном кабинете — 30 мин.</dd><dt>Валютно-обменные операции</dt><dd>20 мин на клиента.</dd><dt>Цифровой вексель</dt><dd>Верификация и подписание — 30 мин, оплата и выдача — ещё 30 мин.</dd><dt>Sinosure</dt><dd>Прескоринг — до 2 ч, договор по ЭДО — 24 ч, первый этап с присвоением рейтинга — 2 недели, утверждение лимита — 21 рабочий день.</dd></dl><p class="hint">Ориентиры по этапам из модели продаж, стр. 17.</p></details>
+    <details class="card"><summary>Модель продаж · рабочий день КМ</summary>
+      <dl class="notes">
+        <dt>60% · поток клиентов и активные продажи</dt><dd>Входящие обращения, обзвон, работа с базой и рекомендациями. Ориентир — 15 целевых звонков продолжительностью от минуты.</dd>
+        <dt>30% · сделки и развитие клиентов</dt><dd>Оформление, сопровождение ВЭД, повторные сделки и кросс-продажи. Ориентир — три продукта на клиента.</dd>
+        <dt>10% · внешние активности</dt><dd>Встречи, выставки и работа с партнёрами. Ориентир — от 20 контактов лиц, принимающих решения, с каждой активности.</dd>
+        <dt>Передача клиента</dt><dd>Администратор помогает с очередью и направляет к специалисту. КМ уточняет потребность, заводит карточку нового клиента или проверяет продукты действующего. При запросе на продукт ПСБ подключает сотрудника банка.</dd>
+      </dl>
+      <p class="hint">Модель продаж, стр. 6, 8 и 11.</p>
+    </details>
+  </div>
+
+</div>
+<script>
+
+  // Tab switching
+  function openTab(tabId, btn) {
+    document.querySelectorAll('.tab-content').forEach(panel => {
+      panel.hidden = panel.id !== tabId;
+      panel.classList.toggle('active', !panel.hidden);
+    });
+    document.querySelectorAll('.tab-btn').forEach(button => {
+      const selected = button === btn;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+  }
+
+  // KPI Calculator
+  const el = id => document.getElementById(id);
+  const amount = id => Number(el(id).value);
+  const put = (id, text) => { el(id).textContent = text; };
+  const rub = new Intl.NumberFormat('ru-RU', {style: 'currency', currency: 'RUB', minimumFractionDigits: 0, maximumFractionDigits: 2});
+  const number = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 3});
+  const kpiTab = el('tab-kpi');
+  const outputs = kpiTab.querySelectorAll('.summary strong, .summary dd, .pct-pill');
+
+  function annualTax(base) {
+    let previousLimit = 0;
+    let tax = 0;
+    for (const [limit, rate] of [[2400000, 0.13], [5000000, 0.15], [20000000, 0.18], [50000000, 0.20], [Infinity, 0.22]]) {
+      tax += (Math.min(base, limit) - previousLimit) * rate;
+      if (base <= limit) break;
+      previousLimit = limit;
+    }
+    return Math.round(tax);
+  }
+
+  function calcKpi() {
+    const team = teamMetrics();
+    el('goldEligible').required = amount('goldVol') > 0 && amount('goldMargin') > 0;
+    for (const id of ['vecPlan', 'vedPlan']) {
+      el(id).setCustomValidity(amount(id) > 0 ? '' : 'План должен быть больше нуля.');
+    }
+    const invalid = kpiTab.querySelector('input:invalid');
+    el('validation').hidden = !invalid;
+    if (invalid) {
+      outputs.forEach(output => { output.textContent = '—'; });
+      const name = invalid.labels[0]?.firstChild.textContent.trim() || invalid.title;
+      const message = invalid.id === 'goldEligible' ? 'Для смешанных продаж укажите объём, зачтённый в порог по отчёту.'
+        : invalid.id.endsWith('Plan') ? 'План должен быть больше нуля.'
+        : invalid.step === '1' || (!invalid.step && invalid.type === 'number') ? 'Введите целое неотрицательное число.'
+        : 'Проверьте введённое значение.';
+      const missingPlans = !el('vecPlan').value && !el('vedPlan').value;
+      put('validation', missingPlans ? 'Для расчёта премии введите планы по векселям и ВЭД.'
+        : (invalid.getAttribute('aria-label') || name) + '. ' + message);
+      el('pkAlert').hidden = true;
+      put('payNote', '');
+      return;
+    }
+
+    const salary = amount('salary');
+    const baseBonus = salary * 0.5;
+    const vec = Math.min(200, amount('vecFact') / amount('vecPlan') * 100);
+    const ved = Math.min(200, amount('vedFact') / amount('vedPlan') * 100);
+    const psb = team.psb;
+    const kpi = vec * 0.6 + ved * 0.3 + psb * 0.1;
+    const levels = [0.5, 0.8, 1, 1.3];
+    const qualityLevel = Math.max(0, team.level - Number(el('qiAlert').checked));
+    const qi = levels[qualityLevel] * (el('geoBoost').checked ? 1.05 : 1);
+    const pk = vec < 100 || kpi < 50 ? 0.5 : 1;
+    const main = baseBonus * kpi / 100 * qi * pk;
+
+    const portfolio = amount('avgPort') * 1000 * 0.001 / 12;
+    const eligibleGold = el('goldEligible').value === '' ? amount('goldVol') : amount('goldEligible');
+    const goldStandard = amount('goldVol') * 1000 * (eligibleGold >= 8000 ? 0.004 : 0.0024);
+    const goldNonstandard = amount('goldMargin') * 1000 * 0.25;
+    const rko = amount('rkoNew') * 2500 + amount('rkoOld') * 3700 + amount('rkoCross');
+    const additional = portfolio + goldStandard + goldNonstandard + amount('sinoVol') * 1000 * 0.07
+      + amount('cardsCnt') * 300 + amount('bankiCnt') * 1000 + rko;
+    const deductions = amount('fines') * 2500;
+    const premium = Math.round((main + additional - deductions) * 100) / 100;
+
+    put('vecPct', number.format(vec) + '%');
+    put('vedPct', number.format(ved) + '%');
+    put('psbWeight', number.format(psb * 0.1) + '%');
+    put('outKpi', number.format(kpi) + '%');
+    put('outBase', rub.format(baseBonus));
+    put('outFactors', number.format(qi) + ' / ' + number.format(pk));
+    put('outMain', rub.format(main));
+    put('outPort', rub.format(portfolio));
+    put('outGold', rub.format(goldStandard) + ' / ' + rub.format(goldNonstandard));
+    put('outDop', rub.format(additional));
+    put('outFines', rub.format(deductions));
+    put('outBonus', rub.format(premium));
+    el('pkAlert').hidden = pk === 1;
+
+    put('outTax', '—');
+    put('outNet', '—');
+    if (premium < 0) {
+      put('outGross', '—');
+      put('payNote', 'По формуле премия отрицательная. Положение не уточняет порядок выплаты в этом случае. Итог с окладом требует подтверждения.');
+      return;
+    }
+    const gross = salary + premium;
+    put('outGross', rub.format(gross));
+    if (!el('priorBase').value) {
+      put('payNote', 'Чтобы увидеть сумму на руки, введите налоговую базу до начала месяца. Если дохода ещё не было, введите 0.');
+      return;
+    }
+    const priorBase = amount('priorBase');
+    const monthlyTax = annualTax(priorBase + gross) - annualTax(priorBase);
+    put('outTax', rub.format(monthlyTax));
+    put('outNet', rub.format(gross - monthlyTax));
+    put('payNote', '');
+  }
+  function setupMonthlyKpi() {
+    const month = el('month');
+    const firstMonth = '2026-12';
+    const prefix = 'a7.kpi.monthly.v1.';
+    const fields = Array.from(kpiTab.querySelectorAll('input[id], select[id]')).filter(field => field !== month);
+    const fieldValue = field => field.type === 'checkbox' ? String(field.checked) : field.value;
+    const defaults = new Map(fields.map(field => [field.id, fieldValue(field)]));
+    const pending = new Map();
+    let storage;
+    try { storage = window.localStorage; } catch {}
+
+    function read(key) {
+      if (pending.has(key)) return pending.get(key);
+      try { return storage.getItem(prefix + key); } catch { return null; }
+    }
+
+    function save(key, value) {
+      pending.set(key, value);
+      try {
+        for (const [name, data] of pending) {
+          storage.setItem(prefix + name, data);
+          pending.delete(name);
+        }
+        put('monthSave', 'Автосохранение включено. Данные месяца хранятся в этом браузере.');
+      } catch {
+        put('monthSave', 'Браузер не разрешил сохранение. Изменения доступны только до закрытия или обновления страницы.');
+      }
+    }
+
+    const formatter = new Intl.DateTimeFormat('ru-RU', {month: 'long'});
+    const lastYear = Math.max(new Date().getFullYear() + 1, 2027);
+    for (let year = 2027; year <= lastYear; year++) {
+      for (let i = 0; i < 12; i++) {
+        const name = formatter.format(new Date(year, i, 1));
+        const label = name[0].toUpperCase() + name.slice(1) + ' ' + year;
+        month.add(new Option(label, year + '-' + String(i + 1).padStart(2, '0')));
+      }
+    }
+
+    function loadMonth() {
+      for (const field of fields) {
+        const value = read(month.value + '.' + field.id) ?? defaults.get(field.id);
+        if (field.type === 'checkbox') field.checked = value === 'true';
+        else field.value = value;
+      }
+      el('forecastNote').hidden = month.value === firstMonth;
+      save('selected', month.value);
+      calcKpi();
+    }
+
+    const previous = read('selected');
+    if (Array.from(month.options).some(option => option.value === previous)) month.value = previous;
+    else month.value = firstMonth;
+    month.addEventListener('change', loadMonth);
+    function editMonth(event) {
+      const field = event.target;
+      if (!defaults.has(field.id)) return;
+      save(month.value + '.' + field.id, fieldValue(field));
+      calcKpi();
+    }
+    kpiTab.addEventListener('input', editMonth);
+    kpiTab.addEventListener('change', editMonth);
+    loadMonth();
+  }
+
+  // VED Calculator
+  const bankVatPercent = 22;
+  function bankDecimal(id) {
+    const text = el(id).value.trim().replace(/[\s\u00a0\u202f]/g, '').replace(',', '.');
+    return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text) ? Number(text) : NaN;
+  }
+
+  function calcVed() {
+    const type = document.getElementById('vedClientType').value;
+    const invoice = bankDecimal('vedAmount');
+    const rate = bankDecimal('vedRate');
+    clearQuote();
+    const minRub = type === 'ul' ? 500000 : 300000;
+    const body = invoice * rate * 100;
+    const bodyCents = Math.round(body + Number.EPSILON * body);
+    const feeCents = Math.round(bodyCents * (type === 'ul' ? 3 : 5) / 1000);
+    const vatCents = Math.round(feeCents * bankVatPercent / 100);
+    const totalCents = bodyCents + feeCents + vatCents;
+    const valid = invoice > 0 && rate > 0 && Number.isSafeInteger(totalCents) && bodyCents > 0;
+    const rubBody = bodyCents / 100;
+    const commBase = feeCents / 100;
+    const commVat = vatCents / 100;
+    const commTotal = (feeCents + vatCents) / 100;
+    const grandTotal = totalCents / 100;
+
+    const fmt = n => valid ? n.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₽' : '—';
+    document.getElementById('vRubBody').innerText = fmt(rubBody);
+    document.getElementById('vRatePct').innerText = type === 'ul' ? '0,3%' : '0,5%';
+    document.getElementById('vCommBase').innerText = fmt(commBase);
+    document.getElementById('vCommVat').innerText = fmt(commVat);
+    document.getElementById('vCommTotal').innerText = fmt(commTotal);
+    document.getElementById('vGrandTotal').innerText = fmt(grandTotal);
+
+    compareImport(valid && rubBody >= minRub, grandTotal);
+    const warnEl = document.getElementById('vedMinWarn');
+    el('bankCopy').disabled = !valid || rubBody < minRub;
+    if (!valid) {
+      warnEl.textContent = !el('vedRate').value.trim() ? 'Введите курс за единицу валюты, чтобы рассчитать комиссию, НДС и итог.'
+        : 'Проверьте сумму и курс. Допускаются положительные числа с точкой или запятой.';
+    } else if (rubBody < minRub) {
+      warnEl.innerHTML = `<span class="tag-warn">⚠️ Сумма меньше минимального порога (${minRub.toLocaleString('ru-RU')} ₽ для ${type === 'ul' ? 'ЮЛ' : 'ФЛ'})</span>`;
+    } else {
+      warnEl.innerHTML = `<span class="tag-ok">✓ Проходит по минимальному порогу (${minRub.toLocaleString('ru-RU')} ₽)</span>`;
+    }
+
+    document.getElementById('vDocsList').innerHTML = type === 'ul'
+      ? '• Контракт, инвойс, бизнес-лицензия получателя.<br>• ВБК — по требованиям банка валютного контроля (в скрипте указан контракт свыше 3 млн ₽).'
+      : '• Контракт / инвойс и бизнес-лицензия бенефициара';
+  }
+
+  function copyVedText() {
+    const type = document.getElementById('vedClientType').value === 'ul' ? 'ЮЛ/ИП' : 'ФЛ';
+    const curr = document.getElementById('vedCurr').value;
+    const amount = bankDecimal('vedAmount').toLocaleString('ru-RU', {maximumFractionDigits: 8});
+    const rate = document.getElementById('vedRate').value;
+    const body = document.getElementById('vRubBody').innerText;
+    const comm = document.getElementById('vCommTotal').innerText;
+    const total = document.getElementById('vGrandTotal').innerText;
+    const pct = document.getElementById('vRatePct').innerText;
+
+    const baseFee = el('vCommBase').innerText;
+    const vat = el('vCommVat').innerText;
+    if (el('bankCopy').disabled) return;
+    const text = `Предварительный расчёт международного платежа через А7-Финансы (${type}):
+• Сумма инвойса: ${amount} ${curr}
+• Курс конвертации (курс ЦБ при оплате до 18:00): ${rate} ₽
+• Сумма контракта в рублях: ${body}
+• Комиссия А7 (${pct}): ${baseFee}
+• НДС ${bankVatPercent}% на комиссию: ${vat}
+• Комиссия с НДС: ${comm}
+• Итого к оплате: ${total}
+
+Этапы работы: агентский договор → проверка документов → поручение → перевод (3–7 раб. дней) → SWIFT и отчет агента.`;
+
+    copyQuote(text);
+  }
+
+  function clearQuote() {
+    put('copyStatus', '');
+    el('quoteFallback').hidden = true;
+    el('quoteFallback').value = '';
+  }
+
+  async function copyQuote(text) {
+    clearQuote();
+    try {
+      await navigator.clipboard.writeText(text);
+      put('copyStatus', 'Расчёт скопирован.');
+    } catch {
+      const field = el('quoteFallback');
+      field.value = text;
+      field.hidden = false;
+      field.focus();
+      field.select();
+      put('copyStatus', 'Выделите и скопируйте текст расчёта.');
+    }
+  }
+
+  function switchVedMode() {
+    const mode = el('vedMode').value;
+    el('cmpPanel').hidden = mode !== 'bank';
+    el('bankPanel').hidden = mode !== 'bank';
+    el('usdtPanel').hidden = mode === 'bank';
+    clearQuote();
+    // A rate is fixed for one application and direction.
+    if (mode === 'bank') { calcVed(); return; }
+    el('usdtRate').value = '';
+    el('usdtAmount').value = '';
+    calcUsdt();
+  }
+
+  function calcUsdt() {
+    clearQuote();
+    const exporting = el('vedMode').value === 'export';
+    put('usdtTitle', exporting ? 'Экспорт в USDT' : 'Импорт в USDT');
+    put('usdtWho', exporting
+      ? 'Для юрлиц — резидентов и нерезидентов РФ. Иностранный покупатель платит в USDT, компания получает рубли.'
+      : 'Для юрлиц — резидентов и нерезидентов РФ с ВЭД-контрактом и для физлиц-резидентов. Клиент вносит рубли, иностранный поставщик получает USDT.');
+    put('usdtTerm', exporting
+      ? 'Срок выплаты в рублях — 1–2 рабочих дня с момента получения криптовалюты.'
+      : 'При поступлении рублей до 14:00 МСК отправка в тот же день, после 14:00 — на следующий день.');
+    const volume = amount('usdtAmount');
+    const rate = amount('usdtRate');
+    const equivalent = volume * rate;
+    const valid = volume > 0 && rate > 0 && Number.isFinite(equivalent);
+    const percentageFee = equivalent * 0.007;
+    put('usdtRub', valid ? rub.format(equivalent) : '—');
+    put('usdtFee', valid ? rub.format(agentFee(equivalent)) : '—');
+    put('usdtNote', !valid ? 'Введите сумму и курс заявки.' : percentageFee < 30000 ? 'Применена минимальная комиссия.' : 'Применена ставка 0,7%.');
+    el('usdtCopy').disabled = !valid;
+  }
+
+  function copyUsdtText() {
+    if (el('usdtCopy').disabled) return;
+    const lines = [
+      'Предварительный расчёт · ' + el('usdtTitle').textContent + ' (TRC20)',
+      'Сумма: ' + el('usdtAmount').value + ' USDT. Курс заявки: ' + el('usdtRate').value + ' ₽ за 1 USDT.',
+      'Рублёвый эквивалент: ' + el('usdtRub').textContent,
+      'Комиссия агента: ' + el('usdtFee').textContent + ' (0,7%, минимум 30 000 ₽).',
+      el('usdtTerm').textContent,
+      'Порядок учёта НДС и расчётов по комиссии уточняется в заявке.'
+    ];
+    copyQuote(lines.join('\n'));
+  }
+
+  function calcGoldCertificate() {
+    const byWeight = el('goldMode').value === 'weight';
+    el('goldByWeight').hidden = !byWeight;
+    el('goldByTotal').hidden = byWeight;
+    const price = byWeight ? numeric('goldWeight') * numeric('goldGramPrice') : numeric('goldRetail');
+    const cents = Math.round(price * 100);
+    put('goldBefore', Number.isSafeInteger(cents) && cents > 0 ? rub.format(cents / 100) : '—');
+    const discount = Number(el('goldDiscount').value);
+    if (!Number.isSafeInteger(cents * 100) || cents <= 0) {
+      put('certSavings', '—');
+      put('certPrice', '—');
+      return;
+    }
+    const purchaseCents = Math.round(cents * (100 - discount) / 100);
+    put('certSavings', rub.format((cents - purchaseCents) / 100));
+    put('certPrice', rub.format(purchaseCents / 100));
+  }
+
+  const usd = new Intl.NumberFormat('ru-RU', {style: 'currency', currency: 'USD', currencyDisplay: 'code', minimumFractionDigits: 2});
+
+  function calcSinosureExample() {
+    const invoice = el('sinoInvoice');
+    const limit = el('sinoLimit');
+    const cents = Math.round(invoice.valueAsNumber * 100);
+    const validInvoice = invoice.value !== '' && invoice.validity.valid && Number.isSafeInteger(cents) && cents > 0;
+    const advanceCents = Math.round(cents * 0.2);
+    put('sinoAdvance', validInvoice ? usd.format(advanceCents / 100) : '—');
+    put('sinoDeferred', validInvoice ? usd.format((cents - advanceCents) / 100) : '—');
+
+    const validLimit = limit.value !== '' && limit.validity.valid && Number.isSafeInteger(Math.round(limit.valueAsNumber * 100));
+    put('sinoLimitFee', validLimit ? usd.format(limit.valueAsNumber * 0.015) : '—');
+    compareSinosure(validInvoice ? (cents - advanceCents) / 100 : NaN, validLimit ? limit.valueAsNumber : NaN, validLimit ? Math.round(limit.valueAsNumber * 1.5) / 100 : NaN);
+    const belowMinimum = limit.value !== '' && limit.valueAsNumber < 100000;
+    put('sinoLimitNote', belowMinimum
+      ? 'Указанный лимит ниже порога запуска программы в презентации (100 000 USD).'
+      : 'В презентации 0% годовых за пользование средствами и ориентировочно 1,5% разово от установленного лимита. Точная сумма указывается в предложении.');
+  }
+
+  function numeric(id) {
+    const input = el(id);
+    return input.value !== '' && input.validity.valid ? input.valueAsNumber : NaN;
+  }
+
+  function calculateBill() {
+    const currency = el('billCurrency').value;
+    const ruble = currency === 'RUB';
+    const nominal = numeric('billAmount');
+    const days = numeric('billDays');
+    const keyRate = numeric('billKey');
+    const card = el('billSchedule').value === 'card';
+    el('billRubFields').hidden = !ruble;
+    el('billBoundary').hidden = !ruble || nominal !== 350000000;
+    const tier = days < 14 ? 0 : days < 31 ? 1 : days < 91 ? 2 : 3;
+    const upper = card ? nominal > 350000000 : nominal >= 350000000;
+    const margins = card
+      ? (upper ? [1, 1.25, 3.5, 4] : [0.5, 0.75, 2.5, 3])
+      : (upper ? [-0.5, 0, 1.25, 2] : [-0.5, 0, 0.75, 1.5]);
+    const annual = ruble ? keyRate + margins[tier] : (days < 14 ? 2.5 : 10);
+    const eligible = nominal > 0 && Number.isInteger(days) && days >= 7 && Number.isFinite(annual) && annual >= 0;
+    const gain = Math.round(nominal * annual * days / 365) / 100;
+    const valid = eligible && Number.isSafeInteger(Math.round((nominal + gain) * 100));
+    const fmt = new Intl.NumberFormat('ru-RU', {style:'currency', currency});
+    put('billYield', valid ? number.format(annual) + '%' : '—');
+    put('billGain', valid ? fmt.format(gain) : '—');
+    put('billTotal', valid ? fmt.format(nominal + gain) : '—');
+  }
+
+  function compareImport(bankValid, bankTotal) {
+    const invoice = bankDecimal('vedAmount');
+    const units = invoice * numeric('cmpFx');
+    const principal = Math.round(units * numeric('cmpRate') * 100) / 100;
+    const fee = agentFee(principal);
+    const total = principal + fee;
+    const quoted = units > 0 && principal > 0 && Number.isSafeInteger(Math.round(total * 100));
+    const comparable = bankValid && quoted;
+    put('cmpUnits', quoted ? number.format(units) + ' USDT' : '—');
+    put('cmpBank', bankValid ? rub.format(bankTotal) : '—');
+    put('cmpFee', quoted ? rub.format(fee) : '—');
+    put('cmpTotal', quoted ? rub.format(total) : '—');
+    const delta = Math.round((total - bankTotal) * 100) / 100;
+    const difference = delta === 0 ? 'Расходы одинаковы' :
+      (delta > 0 ? 'Через банк дешевле на ' : 'Через USDT дешевле на ') + rub.format(Math.abs(delta));
+    put('cmpDifference', comparable ? difference : '—');
+    el('cmpCopy').disabled = !comparable;
+  }
+
+  function copyComparison() {
+    if (el('cmpCopy').disabled) return;
+    const lines = [
+      'Предварительный расчёт импорта: ' + number.format(bankDecimal('vedAmount')) + ' ' + el('vedCurr').value + '.',
+      'Через банк: ' + el('cmpBank').textContent + ', включая комиссию и НДС 22% на комиссию. Срок 3–7 рабочих дней.',
+      'Через USDT: ' + el('cmpUnits').textContent + ' по курсу ' + el('cmpRate').value + ' ₽ за USDT. Комиссия ' + el('cmpFee').textContent + '.',
+      'Ориентир при оплате комиссии сверху: ' + el('cmpTotal').textContent + '. НДС и порядок удержания уточняются в заявке.',
+      'При поступлении рублей до 14:00 МСК отправка в тот же день, после — на следующий.',
+      el('cmpDifference').textContent + '.'
+    ];
+    copyQuote(lines.join('\n'));
+  }
+
+  function agentFee(equivalent) {
+    return Math.max(30000, Math.round(equivalent * 0.007 * 100) / 100);
+  }
+
+  function compareSinosure(deferred, limit, fee) {
+    const days = numeric('sinoDays');
+    const covered = deferred > 0 && deferred <= limit;
+    const valid = covered && limit >= 100000 && Number.isInteger(days) && days >= 31 && days <= 120;
+    const interest = Math.round(deferred * 10 * days / 365) / 100;
+    put('sinoInterest', valid ? usd.format(interest) : '—');
+    put('sinoBalance', valid ? usd.format(interest - fee) : '—');
+    let note = 'Модель: размещение всей отсроченной суммы под 10% годовых от 31 дня, база 365 дней. Доход сопоставляется с полным разовым сбором за лимит.';
+    if (deferred > limit && limit > 0) note = 'Сумма отсрочки выше указанного лимита. Сверьте сумму и доступный остаток.';
+    else if (days > 90) note += ' Свыше 90 дней используйте результат только при согласовании срока по условиям «SinoSure A7» и ставки по выпуску.';
+    put('sinoScenario', note);
+  }
+
+  function toggleKpiMethod(group, auto) {
+    el(group + 'Manual').hidden = auto;
+    el(group + 'Inputs').hidden = !auto;
+    el(group + 'Inputs').querySelectorAll('input').forEach(input => {
+      input.required = auto;
+      input.disabled = !auto;
+    });
+  }
+
+  function teamMetrics() {
+    const psbAuto = el('psbMode').value === 'auto';
+    const qiAuto = el('qualityMode').value === 'auto';
+    toggleKpiMethod('psb', psbAuto);
+    toggleKpiMethod('quality', qiAuto);
+    el('psbPct').disabled = psbAuto;
+    el('qiLevel').disabled = qiAuto;
+    let psb = amount('psbPct');
+    if (psbAuto) {
+      const targets = [['psbInv',300000,30],['psbDep',5000000,20],['psbIns',2,20],['psbLoan',1,15],['psbCards',2,15]];
+      const staff = numeric('psbStaff');
+      psb = targets.reduce((sum, [id, norm, weight]) => sum + numeric(id) / (norm * staff) * weight, 0);
+    }
+    let level = el('qiLevel').selectedIndex;
+    if (qiAuto) {
+      const audit = numeric('rawAudit'), csi = numeric('rawCsi'), nps = numeric('rawNps');
+      const auditScore = audit >= 80 ? 100 : audit >= 60 ? 80 : audit >= 50 ? 60 : 0;
+      const csiScore = csi >= 9 ? 100 : csi >= 7 ? 70 : csi >= 5 ? 50 : 0;
+      const npsScore = nps >= 60 ? 100 : nps >= 40 ? 70 : nps >= 36 ? 50 : 0;
+      const index = (auditScore * 50 + csiScore * 40 + npsScore * 10) / 100;
+      level = index >= 96 ? 3 : index >= 80 ? 2 : index >= 61 ? 1 : 0;
+      put('qualityCalculated', [audit,csi,nps].every(Number.isFinite) ? number.format(index) + '% · ×' + number.format([0.5,0.8,1,1.3][level]) : '—');
+    }
+    put('psbCalculated', Number.isFinite(psb) ? number.format(Math.min(200,psb)) + '%' : '—');
+    return {psb:Math.min(200,psb), level};
+  }
+
+  // Audit Checklist
+  const auditCbs = document.querySelectorAll('.audit-cb');
+  auditCbs.forEach(cb => {
+    cb.addEventListener('change', () => {
+      cb.parentElement.classList.toggle('done', cb.checked);
+      updateAuditProgress();
+    });
+  });
+
+  function updateAuditProgress() {
+    const total = auditCbs.length;
+    const checked = document.querySelectorAll('.audit-cb:checked').length;
+    put('auditCount', 'Отмечено ' + checked + ' из ' + total + ' действий');
+    document.getElementById('auditProgress').style.width = ((checked / total) * 100) + '%';
+  }
+
+  function resetAudit() {
+    auditCbs.forEach(cb => {
+      cb.checked = false;
+      cb.parentElement.classList.remove('done');
+    });
+    updateAuditProgress();
+  }
+
+  for (const button of document.querySelectorAll('.tab-btn')) {
+    button.addEventListener('click', () => openTab(button.getAttribute('aria-controls'), button));
+  }
+  el('vedMode').addEventListener('change', switchVedMode);
+  el('vedClientType').addEventListener('change', calcVed);
+  el('vedCurr').addEventListener('change', () => {
+    el('vedRate').value = '';
+    el('cmpFx').value = '';
+    calcVed();
+  });
+  for (const id of ['vedAmount', 'vedRate']) el(id).addEventListener('input', calcVed);
+  for (const id of ['usdtAmount', 'usdtRate']) el(id).addEventListener('input', calcUsdt);
+  for (const id of ['sinoInvoice', 'sinoLimit']) el(id).addEventListener('input', calcSinosureExample);
+  el('goldRetail').addEventListener('input', calcGoldCertificate);
+  el('goldDiscount').addEventListener('change', calcGoldCertificate);
+  el('bankCopy').addEventListener('click', copyVedText);
+  el('usdtCopy').addEventListener('click', copyUsdtText);
+  for (const id of ['cmpFx', 'cmpRate']) el(id).addEventListener('input', calcVed);
+  el('cmpCopy').addEventListener('click', copyComparison);
+  el('sinoDays').addEventListener('input', calcSinosureExample);
+  for (const id of ['goldWeight','goldGramPrice']) el(id).addEventListener('input', calcGoldCertificate);
+  el('goldMode').addEventListener('change', calcGoldCertificate);
+  for (const id of ['billKey','billAmount','billDays']) el(id).addEventListener('input', calculateBill);
+  for (const id of ['billSchedule','billCurrency']) el(id).addEventListener('change', calculateBill);
+  calculateBill();
+  el('auditReset').addEventListener('click', resetAudit);
+
+  calcGoldCertificate();
+  calcSinosureExample();
+  setupMonthlyKpi();
+  switchVedMode();
+  updateAuditProgress();
+
+</script>
+</body></html>
