@@ -230,43 +230,37 @@ function buildBrief(text,values={}){
  const share=one(s,'share'),shareNumber=share&&/^\d+(?:[.,]\d+)?\s*%$/.test(share.trim())?Number(share.replace('%','').replace(',','.')):NaN;
  const lines=['СВОДКА ПО ИНВОЙСУ'];
  const identity=[fieldValue('invoiceNo'),fieldValue('invoiceDate')].filter(Boolean).join(' от ');
- if(identity)lines.push('Инвойс: '+identity);
- if(fieldValue('contractNo'))lines.push('Договор: '+fieldValue('contractNo'));
  lines.push('Товар / услуга: '+(goods||missing));
- lines.push('Маршрут товара: '+describe(deal,'dispatchCountry')+' → '+describe(deal,'ship'));
+ const dispatch=fieldValue('dispatchCountry'),destination=fieldValue('ship');
+ lines.push('Доставка: '+(dispatch?dispatch+' → ':'')+(destination||missing)+(dispatch?'':' (страна отправления не установлена)'));
  if(fieldValue('origin'))lines.push('Происхождение товара: '+fieldValue('origin'));
- lines.push('Сумма инвойса: '+(validAmount?money(amount):missing));
- lines.push('Покупатель: '+describe(deal,'buyer'));
- if(fieldValue('consignee'))lines.push('Грузополучатель: '+fieldValue('consignee'));
- lines.push('Поставщик: '+describe(deal,'seller'));
- lines.push('Плательщик: '+describe(deal,'payer'));
- lines.push('Получатель денег: '+describe(deal,'beneficiary'));
- lines.push('Банк / страна или адрес банка: '+describe(deal,'bank')+' / '+describe(deal,'location'));
+ lines.push('Сумма: '+(validAmount?money(amount):missing));
+ if(identity||fieldValue('contractNo'))lines.push([identity?'Инвойс: '+identity:'',fieldValue('contractNo')?'договор: '+fieldValue('contractNo'):''].filter(Boolean).join('; '));
+ lines.push('Стороны: покупатель — '+describe(deal,'buyer')+'; поставщик — '+describe(deal,'seller')+(fieldValue('consignee')?'; грузополучатель — '+fieldValue('consignee'):'')+'.');
+ lines.push('Платёж: '+describe(deal,'payer')+' → '+describe(deal,'beneficiary')+'; банк — '+describe(deal,'bank')+'; страна / адрес банка — '+describe(deal,'location')+'.');
  const basis=one(deal,'incoterms');if(basis)lines.push('Incoterms: '+basis);
  let advance=share||describe(s,'share');
- // A conditional estimate, not the amount actually due or a confirmation of an unpaid balance.
  if(validAmount&&Number.isFinite(shareNumber)&&shareNumber>=0&&shareNumber<=100){
   const totalMinor=Math.round(amount*100),advanceMinor=Math.round(totalMinor*shareNumber/100);
-  advance+=' ('+money(advanceMinor/100)+' от суммы инвойса, расчётно)';
-  lines.push('Аванс: '+advance);
-  lines.push('Остальная часть суммы: '+money((totalMinor-advanceMinor)/100)+' (расчётно, не подтверждение задолженности)');
- }else lines.push('Аванс: '+advance);
- lines.push('Когда внести аванс: '+translateTerms(describe(s,'advance')));
- lines.push('Отгрузка: '+translateTerms(describe(s,'shipping')));
- lines.push('Поставка: '+translateTerms(describe(s,'delivery')));
- if(deal.payTerms.length)lines.push('Условия оплаты: '+deal.payTerms.map(x=>translateTerms(x.value)).join('; '));
+  advance+=' ('+money(advanceMinor/100)+'); остальная часть — '+money((totalMinor-advanceMinor)/100)+' (расчётно, не подтверждение задолженности)';
+ }
+ lines.push('Аванс: '+advance+'; срок — '+translateTerms(describe(s,'advance'))+'.');
+ lines.push('Отгрузка: '+translateTerms(describe(s,'shipping'))+'; поставка: '+translateTerms(describe(s,'delivery'))+'.');
+ if(deal.payTerms.length)lines.push('Оплата: '+deal.payTerms.map(x=>translateTerms(x.value)).join('; '));
  const warnings=[];
- if(fieldValue('seller')&&fieldValue('beneficiary')&&fieldValue('seller').toLowerCase()!==fieldValue('beneficiary').toLowerCase())warnings.push('Поставщик и получатель денег различаются; проверить основание платежа.');
- if(!fieldValue('payer'))warnings.push('Уточнить фактического плательщика.');
- if(!fieldValue('beneficiary'))warnings.push('Подтвердить получателя платежа.');
- if(!fieldValue('dispatchCountry')||!fieldValue('ship'))warnings.push('Уточнить маршрут товара.');
- if(!validAmount)warnings.push('Сверить итоговую сумму и валюту.');
- if(!goods)warnings.push('Уточнить наименование товара.');
- if(!one(s,'advance')||!one(s,'delivery'))warnings.push('Сверить условия аванса и поставки с контрактом.');
- if(values.type)lines.push('Тип клиента (поле расчёта): '+(values.type==='ul'?'ЮЛ / ИП':'ФЛ'));
- if(values.rate>0&&validAmount)lines.push('Введённый курс: '+values.rate+' ₽/'+currency+'; эквивалент инвойса: '+fmt(amount*values.rate)+' ₽ (без комиссии).');
- if(warnings.length)lines.push('Уточнить: '+warnings.join(' '));
- lines.push('Предварительно по инвойсу. Реквизиты, условия и допустимость платежа требуют проверки.');
+ if(fieldValue('seller')&&fieldValue('beneficiary')&&fieldValue('seller').toLowerCase()!==fieldValue('beneficiary').toLowerCase())warnings.push('поставщик и получатель денег различаются — проверить основание платежа');
+ if(!fieldValue('payer'))warnings.push('фактический плательщик');
+ if(!fieldValue('beneficiary'))warnings.push('получатель платежа');
+ if(!dispatch||!destination)warnings.push('маршрут товара');
+ if(!validAmount)warnings.push('итоговая сумма и валюта');
+ if(!goods)warnings.push('наименование товара');
+ if(!one(s,'advance')||!one(s,'delivery'))warnings.push('условия аванса и поставки по контракту');
+ const calc=[];
+ if(values.type)calc.push(values.type==='ul'?'ЮЛ / ИП':'ФЛ');
+ if(values.rate>0&&validAmount)calc.push('введённый курс '+values.rate+' ₽/'+currency,'эквивалент '+fmt(amount*values.rate)+' ₽ без комиссии');
+ if(calc.length)lines.push('Расчёт: '+calc.join('; ')+'.');
+ if(warnings.length)lines.push('На уточнение: '+warnings.join('; ')+'.');
+ lines.push('Предварительно по инвойсу; не является разрешением на проведение платежа.');
  return lines.join('\n');
 }
 function renderBrief(){
