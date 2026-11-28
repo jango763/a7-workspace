@@ -1,0 +1,95 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>А7 · Тест загрузки инвойса</title><style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f6;color:#19354a;font:16px/1.5 system-ui,sans-serif}main{max-width:790px;margin:auto;padding:28px 16px 60px}h1{font-size:clamp(26px,5vw,40px);margin:0}h2{font-size:20px;margin:0 0 12px}section{background:#fff;padding:22px;border:1px solid #d3dee5;border-radius:16px;margin:16px 0}p{margin:8px 0}label{display:block;font-weight:600}input,select,textarea,button{width:100%;padding:10px;border:1px solid #a7b8c3;border-radius:8px;font:inherit;color:inherit}button{background:#184768;color:#fff;cursor:pointer;width:auto;margin:8px 4px 0 0}button:focus-visible,input:focus-visible{outline:3px solid #1781bf}input[type=file]{background:#f4f7fa}summary{cursor:pointer;margin:12px 0}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}small{color:#476173}output{display:block;font-size:26px;font-weight:700}#status,#details{overflow-wrap:anywhere}@media(max-width:530px){.fields{grid-template-columns:1fr}}
+</style><main><h1>Инвойс · тестовая версия</h1><p>Предварительный расчёт банковского перевода за импорт. Документ обрабатывается в браузере.</p>
+<section><h2>Загрузить инвойс</h2><label for="file">PDF с текстом или TXT</label><input id="file" type="file" accept=".pdf,.txt,application/pdf,text/plain"><button id="demo">Попробовать на примере</button>
+<details><summary>Вставить текст вручную</summary><label for="paste">Текст из инвойса</label><textarea rows="5" id="paste"></textarea><button id="read">Распознать поля</button></details><p id="status" role="status"></p></section>
+<section><h2>Проверить поля</h2><div class="fields"><label>Сумма инвойса<input id="amount" inputmode="decimal"></label><label>Валюта<select id="currency"><option value="">Выберите валюту</option><option>CNY</option><option>USD</option><option>EUR</option><option>AED</option></select></label><label>Клиент<select id="type"><option value="">Уточните у клиента</option><option value="ul">Юридическое лицо / ИП</option><option value="fl">Физическое лицо</option></select></label><label>Курс заявки, ₽ за единицу<input id="rate" inputmode="decimal"></label></div><small>Курс для реальной сделки уточните перед отправкой расчёта.</small></section>
+<section aria-live="polite"><h2>Расчёт</h2><p id="details"></p><output id="result"></output><small id="note"></small></section></main><script>
+function parseInvoice(text) {
+  const lines = text.normalize('NFKC').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const currencyCodes = s => [...new Set((s.toUpperCase().match(/\b(?:USD|EUR|CNY|RMB|AED|GBP|JPY|RUB|CHF|HKD|CAD|AUD|SGD)\b|€/g)||[]).map(v=>v==='RMB'?'CNY':v==='€'?'EUR':v))];
+  const strong = /\b(grand total|total amount(?: due)?|amount due|balance due|invoice total|total payable)\b|итого к оплате|всего к оплате|сумма к оплате/i;
+  const plain = /^(?:total|итого|всего)(?:\s|:|$)/i;
+  const totals=[];
+  for(let i=0;i<lines.length;i++) {
+    const line=lines[i], marker=line.match(strong)||line.match(plain);
+    if(!marker || /\b(?:tax|vat|quantity|qty|weight|discount)\b/i.test(line.slice(marker.index))) continue;
+    let tail=line.slice(marker.index+marker[0].length);
+    if(!/\d/.test(tail) && lines[i+1] && /^(?:[A-Z]{3}\s+|[€$¥]\s*)?[\d]/.test(lines[i+1])) tail+=' '+lines[i+1];
+    const values=tail.match(/\d+(?:[.,]\d+|[ \u00a0]\d{3}(?!\d))*/g)||[];
+    if(values.length!==1 || /[-−(%]/.test(tail)) continue;
+    let raw=values[0].replace(/\s/g,'');
+    if(/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(raw))raw=raw.replace(/,/g,'');
+    else if(/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(raw))raw=raw.replace(/\./g,'').replace(',','.');
+    else if(/^\d+(?:[.,]\d{1,2})?$/.test(raw))raw=raw.replace(',','.');
+    else continue;
+    const amount=Number(raw); if(amount>0&&Number.isSafeInteger(Math.round(amount*100))) totals.push({amount,codes:currencyCodes(line+' '+tail),source:line.slice(0,220),priority:strong.test(line)?2:1});
+  }
+  const best=totals.filter(t=>t.priority===Math.max(...totals.map(v=>v.priority)));
+  const amounts=[...new Set(best.map(t=>t.amount))];
+  let codes=[...new Set(best.flatMap(t=>t.codes))];
+  if(!codes.length) codes=currencyCodes(lines.join('\n'));
+  const buyer=lines.filter(s=>/^(?:buyer|bill to|покупатель|плательщик)\s*:/i.test(s)).join(' ');
+  const type=/(?:^|[\s:])(?:ООО|АО|ПАО|ИП)(?:\s|$)/i.test(buyer)?'ul':'';
+  return {amount:amounts.length===1?amounts[0]:'',currency:codes.length===1&&['USD','EUR','CNY','AED'].includes(codes[0])?codes[0]:'',type,source:best.map(t=>t.source).slice(0,3).join(' · ')};
+}
+const field=id=>document.getElementById(id);
+const rub=n=>n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₽';
+const num=id=>Number(field(id).value.replace(/\s/g,'').replace(',','.'));
+let revision=0;
+function calculate(){
+ const amount=num('amount'),rate=num('rate'),type=field('type').value;
+ field('result').textContent='';field('note').textContent='';
+ if(!field('currency').value||!(amount>0&&rate>0)||!Number.isSafeInteger(Math.round(amount*rate*100))||!type){field('details').textContent='Для расчёта нужны сумма, валюта, тип клиента и курс.';return}
+ const base=Math.round(amount*rate*100)/100;
+ field('details').textContent='Инвойс в рублях: '+rub(base);
+ const floor=type==='ul'?500000:300000;
+ if(base<floor){field('note').textContent='Ниже порога перевода '+rub(floor)+' по учебной таблице А7.';return}
+ const fee=Math.round(base*(type==='ul'?0.003:0.005)*100)/100;
+ if(fee<(type==='ul'?20000:10000)){field('note').textContent='Комиссия по процентной ставке — '+rub(fee)+'. Она ниже минимума из учебной таблицы А7. Уточните итог с учётом минимальной комиссии и НДС.';return}
+ const vat=Math.round(fee*22)/100;
+ field('details').textContent+=' · Комиссия: '+rub(fee)+' · НДС 22% на комиссию: '+rub(vat);
+ field('result').textContent='Итого: '+rub(base+fee+vat);
+}
+function clearFields(){for(const id of ['amount','currency','type','rate'])field(id).value='';calculate()}
+function applyText(text){
+ const x=parseInvoice(text);
+ for(const key of ['amount','currency','type'])field(key).value=String(x[key]);
+ field('status').textContent=(x.source?'Найдено в документе: '+x.source+'. ':'Итоговая строка не распознана. ' )+'Сверьте поля с оригиналом и заполните пропуски.';
+ calculate();
+}
+async function extractPdf(file){
+ const pdf=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.min.mjs');
+ pdf.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.worker.min.mjs';
+ const doc=await pdf.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise;
+ try{
+  if(doc.numPages>40)throw Error('Выберите PDF до 40 страниц или вставьте текст.');
+  const lines=[];
+  for(let i=1;i<=doc.numPages;i++){
+   const page=await doc.getPage(i), content=await page.getTextContent();
+   let line='',y=null;
+   for(const item of content.items){if(!('str' in item))continue;
+    const next=item.transform[5];if(y!==null&&Math.abs(next-y)>3){lines.push(line);line=''}
+    line+=' '+item.str;y=next;if(item.hasEOL){lines.push(line);line='';y=null}
+   }lines.push(line);page.cleanup();
+  }return lines.join('\n');
+ }finally{await doc.destroy()}
+}
+field('file').onchange=async()=>{
+ const file=field('file').files[0];if(!file)return;
+ const gen=++revision;clearFields();field('paste').value='';field('status').textContent='Читаем документ…';
+ try{
+  if(file.size>15*1024*1024)throw Error('Файл больше 15 МБ. Вставьте текст инвойса.');
+  if(!/\.(pdf|txt)$/i.test(file.name))throw Error('Выберите PDF с текстом или TXT.');
+  const text=/\.pdf$/i.test(file.name)?await extractPdf(file):await file.text();
+  if(gen!==revision)return;
+  if(!text.trim())throw Error('В файле нет текстового слоя. Для скана скопируйте распознанный текст и вставьте его вручную.');
+  applyText(text);
+ }catch(e){if(gen===revision)field('status').textContent='Не удалось прочитать файл. '+(e.message||'')+' Можно вставить текст вручную.'}
+ field('file').value='';
+};
+field('read').onclick=()=>{revision++;clearFields();applyText(field('paste').value)};
+field('demo').onclick=()=>{revision++;clearFields();const text='INVOICE A7-DEMO\nBuyer: ООО Пример\nGrand total: CNY 850,000.00';field('paste').value=text;applyText(text);field('rate').value='12';calculate();field('status').textContent='Учебный пример. Итог из инвойса — CNY 850,000.00. Условный курс — 12 ₽.'};
+for(const id of ['amount','type','rate'])field(id).oninput=calculate;
+field('currency').onchange=()=>{field('rate').value='';calculate()};calculate();
+</script></html>
