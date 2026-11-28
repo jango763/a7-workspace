@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>А7 · Тест загрузки инвойса</title><style>
 *{box-sizing:border-box}body{margin:0;background:#eef3f6;color:#19354a;font:16px/1.5 system-ui,sans-serif}main{max-width:790px;margin:auto;padding:28px 16px 60px}h1{font-size:clamp(26px,5vw,40px);margin:0}h2{font-size:20px;margin:0 0 12px}section{background:#fff;padding:22px;border:1px solid #d3dee5;border-radius:16px;margin:16px 0}p{margin:8px 0}label{display:block;font-weight:600}input,select,textarea,button{width:100%;padding:10px;border:1px solid #a7b8c3;border-radius:8px;font:inherit;color:inherit}button{background:#184768;color:#fff;cursor:pointer;width:auto;margin:8px 4px 0 0}button:focus-visible,input:focus-visible{outline:3px solid #1781bf}input[type=file]{background:#f4f7fa}summary{cursor:pointer;margin:12px 0}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}small{color:#476173}output{display:block;font-size:26px;font-weight:700}#status,#details{overflow-wrap:anywhere}@media(max-width:530px){.fields{grid-template-columns:1fr}}
-#status{padding:12px 14px;background:#e8f4fa;border-left:4px solid #21648a;border-radius:5px}#status:empty{display:none}:is(#dealList,#scheduleList){margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}:is(#dealList,#scheduleList)>div{border-top:1px solid #d3dee5;padding-top:8px}:is(#dealList,#scheduleList) dt{font-size:14px;color:#476173}:is(#dealList,#scheduleList) dd{margin:3px 0;overflow-wrap:anywhere;font-weight:600}:is(#dealList,#scheduleList) summary,:is(#dealList,#scheduleList) small{font-size:13px;font-weight:400}:is(#dealList,#scheduleList) small{display:block}</style><main><h1>Инвойс · тестовая версия 0.6</h1><p>Предварительный расчёт банковского перевода за импорт. Документ обрабатывается в браузере.</p>
+#status{padding:12px 14px;background:#e8f4fa;border-left:4px solid #21648a;border-radius:5px}#status:empty{display:none}:is(#dealList,#scheduleList){margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}:is(#dealList,#scheduleList)>div{border-top:1px solid #d3dee5;padding-top:8px}:is(#dealList,#scheduleList) dt{font-size:14px;color:#476173}:is(#dealList,#scheduleList) dd{margin:3px 0;overflow-wrap:anywhere;font-weight:600}:is(#dealList,#scheduleList) summary,:is(#dealList,#scheduleList) small{font-size:13px;font-weight:400}:is(#dealList,#scheduleList) small{display:block}</style><main><h1>Инвойс · тестовая версия 0.7</h1><p>Предварительный расчёт банковского перевода за импорт. Документ обрабатывается в браузере.</p>
 <section><h2>Загрузить инвойс</h2><label for="file">PDF, фото или TXT · до 15 МБ</label><input id="file" type="file" disabled accept=".pdf,.txt,.jpg,.jpeg,.png,.webp,application/pdf,text/plain,image/jpeg,image/png,image/webp"><p id="status" role="status" aria-live="polite">Если выбор файла недоступен, откройте эту страницу в Safari или Chrome.</p>
 <details><summary>Вставить текст вручную</summary><label for="paste">Текст из инвойса</label><textarea rows="5" id="paste"></textarea><button id="read">Распознать поля</button></details></section>
 <section id="deal" hidden><h2>Кто кому платит</h2><dl id="dealList"></dl><p id="dealTip" class="hint"></p></section>
@@ -10,6 +10,7 @@
 <section id="briefSection" hidden><h2>Краткий отчёт по инвойсу</h2><p><small>Для передачи руководителю или коллеге. Проверьте по оригиналу перед отправкой. Номера счетов и банковские идентификаторы не включаются.</small></p><label for="briefText">Сводка сделки</label><textarea id="briefText" rows="14" readonly style="resize:vertical;background:#f4f7fa;line-height:1.55"></textarea><button id="copyBrief" type="button">Скопировать отчёт</button><p id="briefStatus" role="status" aria-live="polite"></p></section>
 </main><script>
 const dealFields = [
+ ['bankCountry','Страна банковского счёта','Страна по банковским реквизитам, отдельно от страны получателя','bank account country|страна банковского счёта'],
  ['recipientCountry','Страна адресата','Страна по адресу грузополучателя, не подтверждение маршрута','recipient country|consignee country|страна грузополучателя'],
  ['creditedAdvance','Зачтённый аванс','Вычет из стоимости товара по документу','credited advance|зачтённый аванс'],
  ['goodsValue','Стоимость товара до зачёта','Стоимость товара отдельно от итога к оплате','goods total value|стоимость товара до зачёта'],
@@ -39,8 +40,13 @@ function countryRu(v){
  const names={russia:'Россия',italy:'Италия',italia:'Италия',poland:'Польша',turkey:'Турция',germany:'Германия',france:'Франция',china:'Китай',romania:'Румыния'};
  return names[String(v||'').trim().toLowerCase()]||v;
 }
+function translateGoods(v){
+ const terms=[[/\bcompact linear ball bearing\b/gi,'компактный линейный шариковый подшипник'],[/\bsuper linear bearing\b/gi,'линейный подшипник Super'],[/\blinear ball block\b/gi,'линейная шариковая каретка'],[/\blinear roller rails\b/gi,'линейные роликовые направляющие'],[/\bplastic cap\b/gi,'пластиковый колпачок'],[/\bcotton t-shirts\b/gi,'хлопковые футболки'],[/\bdenim trousers\b/gi,'джинсовые брюки'],[/\bpackaging cost\b/gi,'расходы на упаковку'],[/\b(\d+)\s*mm\b/gi,'$1 мм']];
+ let out=v;for(const [re,to] of terms)out=out.replace(re,to);
+ return out;
+}
 function invoiceGoods(text){
- const codes=new Set(),descriptions=[];
+ const codes=new Set(),descriptions=[],origins=new Set();
  const lines=text.normalize('NFKC').split(/\r?\n/);
  const italian=/\b(?:FT\s+VENDITA\s+ESTERO|TOTALE\s+DOCUMENTO)\b/i.test(text);
  const head=lines.findIndex(l=>italian?/\bDESCRIZIONE\b/i.test(l):/description of goods/i.test(l)&&/(?:qty|quantity)/i.test(l));
@@ -50,14 +56,14 @@ function invoiceGoods(text){
   if(italian){
    for(const m of l.matchAll(/\bC\s*\.?\s*D\s*\.?\s*(\d{4})[.\s]+(\d{2})[.\s]+(\d{2})\b/ig))codes.add(m[1]+m[2]+m[3]);
   }else{
-   const m=l.trim().match(/^\d{1,4}\s+\S+\s+\S+\s+(.+?)\s+(\d{4}\s?\d{4}|\d{6}|\d{10})\s+.+?\s+\d+\s+/);
-   if(m){codes.add(m[2].replace(/\s/g,''));if(!descriptions.includes(m[1]))descriptions.push(m[1]);}
+   const m=l.trim().match(/^\d{1,4}\s+\S+\s+\S+\s+(.+?)\s+(\d{10}|\d{8}|\d{4}\s+\d{4}|\d{6})\s+(.+?)\s+\d+\s+/);
+   if(m){codes.add(m[2].replace(/\s/g,''));if(!descriptions.includes(m[1]))descriptions.push(m[1]);if(/^(?:Germany|Romania|Italy|Turkey|France|China|Russia|Poland|India|Spain|Japan|Austria|Belgium|Netherlands|Switzerland|Czech Republic|United States|United Kingdom)$/i.test(m[3].trim()))origins.add(countryRu(m[3].trim()));}
   }
  }
  }
  const list=[...codes];
  const clothing=list.length>0&&list.every(c=>/^(61|62)/.test(c));
- return {codes:list,summary:clothing?'Одежда (категория по указанным товарным кодам 61/62; точную номенклатуру сверить)':descriptions.slice(0,4).join('; ')+(descriptions.length>4?'; и др.':'')};
+ return {codes:list,origins:[...origins],summary:clothing?'Одежда (категория по указанным товарным кодам 61/62; точную номенклатуру сверить)':[...new Set(descriptions.map(translateGoods))].slice(0,6).join('; ')+(descriptions.length>6?'; и др.':'')};
 }
 function italianInvoiceFacts(text){
  const lines=text.normalize('NFKC').split(/\r?\n/);
@@ -77,6 +83,38 @@ function italianInvoiceFacts(text){
  const ac=lines.find(l=>/\bACCONTO\s+DA\s+CLIENTE\b/i.test(l));
  if(ac){const amounts=[...ac.matchAll(/[-−]\s*(\d+(?:[. ]\d{3})*,\d{2})/g)].map(m=>m[1]);if(amounts.length>=1&&new Set(amounts).size===1)result.creditedAdvance=amounts[0]+' (вычет по строке ACCONTO DA CLIENTE)';}
  return result;
+}
+
+
+function accountCountry(iban){
+ const s=String(iban||'').replace(/\s/g,'').toUpperCase();
+ const lens={FR:27,IT:27,DE:22,GB:22,TR:26,PL:28,NL:18,ES:24,BE:16,CH:21,AE:23};
+ const countries={FR:'Франция',IT:'Италия',DE:'Германия',GB:'Великобритания',TR:'Турция',PL:'Польша',NL:'Нидерланды',ES:'Испания',BE:'Бельгия',CH:'Швейцария',AE:'ОАЭ'};
+ const code=s.slice(0,2);
+ return lens[code]===s.length&&/^[A-Z]{2}\d{2}[A-Z0-9]+$/.test(s)?countries[code]:'';
+}
+function extractPayClause(text){
+ const lines=text.split(/\r?\n/);
+ for(let i=0;i<lines.length;i++){
+  const m=lines[i].match(/^\s*(?:payment terms|terms of payment)\s*:\s*(.*)$/i);
+  if(!m)continue;
+  let clause=m[1].trim().split(/\s{2,}/)[0];
+  for(let n=i+1;n<=Math.min(i+3,lines.length-1);n++){
+   const next=lines[n].trim().split(/\s{2,}/)[0];
+   if(!/^(?:pursuant to|under (?:the |contract|agreement)|in accordance with|dated |supplementary agreement|additional agreement|agreement no|contract no)/i.test(next))break;
+   clause+=' '+next;
+  }
+  if(clause&&clause.length<=450)return clause;
+ }
+ return '';
+}
+function translatePayClause(v){
+ return v.replace(/\bpayment shall be made to\b/gi,'Оплата должна быть произведена в пользу').replace(/\bpursuant to\b/gi,'на основании').replace(/\bsupplementary agreement\b/gi,'дополнительного соглашения').replace(/\bto contract\b/gi,'к договору').replace(/\bdated January\b/gi,'от (январь)').replace(/\bdated\b/gi,'от');
+}
+function handoverLabel(v){
+ const m=String(v||'').match(/^\s*EXW\s*[,/-]?\s*(.+)$/i);if(!m)return '';
+ const place=m[1].trim();
+ return /^istanbul(?:\s*,?\s*turkey)?$/i.test(place)?'Стамбул, Турция (по EXW)':place+' (по EXW)';
 }
 
 function readDeal(text){
@@ -126,6 +164,10 @@ function readDeal(text){
   if(!fields.location.length&&fields.iban.some(x=>/^IT\d{2}[A-Z]\d{10}[A-Z0-9]{12}$/i.test(x.value.replace(/\s/g,''))))add('location','Италия (по префиксу IBAN)',fields.iban[0].source);
  }
  for(const line of flat){const m=line.match(/^SWIFT(?:\s*[:])?\s+([A-Z0-9]{8,12})$/i);if(m&&!fields.swift.length)add('swift',m[1],line);const inc=line.match(/^Incoterms\s*[/:-]\s*(.+)$/i);if(inc&&!fields.incoterms.length)add('incoterms',inc[1],line);}
+ const account=fields.iban.length===1?accountCountry(fields.iban[0].value):'';
+ if(account&&!fields.bankCountry.length)add('bankCountry',account+' (по формату IBAN; сверить реквизиты)',fields.iban[0].source);
+ const clause=extractPayClause(text);
+ if(clause&&/payment shall be made to|pursuant to|supplementary agreement/i.test(clause)){fields.payTerms=fields.payTerms.filter(v=>!clause.startsWith(v.value)||v.value===clause);add('payTerms',clause,clause);}
  return fields;
 }
 const scheduleFields=[
@@ -271,7 +313,7 @@ function buildBrief(text,values={}){
  const money=n=>fmt(n)+' '+currency;
  const translateTerms=v=>String(v||'').replace(/\bwithin\b/gi,'в течение').replace(/\bbanking days\b/gi,'банковских дней').replace(/\bbusiness days\b/gi,'рабочих дней').replace(/\bcalendar days\b/gi,'календарных дней').replace(/\bafter receipt of (?:the )?advance\b/gi,'после получения аванса').replace(/\bafter signing (?:the )?contract\b/gi,'после подписания договора').replace(/\bbefore shipment\b/gi,'до отгрузки').replace(/\badvance\b/gi,'аванс').replace(/\bprepayment\b/gi,'предоплата').replace(/\bbalance\b/gi,'остаток').replace(/^(?:Shipment|Shipping|Dispatch)\s*:\s*/i,'').replace(/^Delivery\s*:\s*/i,'').replace(/^аванс\s*:\s*/i,'');
  const goodsData=invoiceGoods(text);
- let goods=fieldValue('purpose')||goodsData.summary;
+ let goods=fieldValue('purpose')?translateGoods(fieldValue('purpose')):goodsData.summary;
  const share=one(s,'share'),shareNumber=share&&/^\d+(?:[.,]\d+)?\s*%$/.test(share.trim())?Number(share.replace('%','').replace(',','.')):NaN;
  const lines=['СВОДКА ПО ИНВОЙСУ'];
  const identity=[fieldValue('invoiceNo'),fieldValue('invoiceDate')].filter(Boolean).join(' от ');
@@ -279,13 +321,13 @@ function buildBrief(text,values={}){
  if(goodsData.codes.length)lines.push('Коды из инвойса: '+goodsData.codes.join(', ')+' (сверить классификацию).');
  const dispatch=fieldValue('dispatchCountry'),destination=fieldValue('ship'),recipientCountry=fieldValue('recipientCountry');
  lines.push('Доставка: '+(dispatch?dispatch+' → ':'')+(destination|| (recipientCountry?countryRu(recipientCountry)+' (по адресу грузополучателя) ':missing))+(dispatch?'':' (страна отправления не установлена)'));
- if(fieldValue('origin'))lines.push('Происхождение товара: '+fieldValue('origin'));
+ if(fieldValue('origin')||goodsData.origins.length)lines.push('Происхождение товара: '+(fieldValue('origin')||goodsData.origins.join(', ')+' (по товарным строкам)'));
  lines.push('Сумма по инвойсу: '+(validAmount?money(amount):missing));
  if(fieldValue('goodsValue'))lines.push('Стоимость товара до зачёта: '+fieldValue('goodsValue'));
  if(identity||fieldValue('contractNo'))lines.push([identity?'Инвойс: '+identity:'',fieldValue('contractNo')?'договор: '+fieldValue('contractNo'):''].filter(Boolean).join('; '));
  lines.push('Стороны: покупатель — '+describe(deal,'buyer')+'; поставщик — '+describe(deal,'seller')+(fieldValue('consignee')?'; грузополучатель — '+fieldValue('consignee'):'')+'.');
- lines.push('Платёж: '+describe(deal,'payer')+' → '+describe(deal,'beneficiary')+'; банк — '+describe(deal,'bank')+'; страна / адрес банка — '+describe(deal,'location')+'.');
- const basis=one(deal,'incoterms');if(basis)lines.push('Incoterms: '+basis);
+ lines.push('Платёж: '+describe(deal,'payer')+' → '+describe(deal,'beneficiary')+'; банк — '+describe(deal,'bank')+'; страна / адрес банка — '+[fieldValue('bankCountry'),fieldValue('location').replace(/[ ,]+$/,'')].filter(Boolean).join(', ').replace(/^$/,'не указано / не распознано')+'.');
+ const basis=one(deal,'incoterms');if(basis)lines.push('Incoterms: '+basis);const handover=handoverLabel(basis);if(handover)lines.push('Место передачи товара: '+handover+'; не подтверждает маршрут перевозки.');
  let advance=share||describe(s,'share');
  if(validAmount&&Number.isFinite(shareNumber)&&shareNumber>=0&&shareNumber<=100){
   const totalMinor=Math.round(amount*100),advanceMinor=Math.round(totalMinor*shareNumber/100);
@@ -294,7 +336,7 @@ function buildBrief(text,values={}){
  if(fieldValue('creditedAdvance'))lines.push('Зачтённый аванс: '+fieldValue('creditedAdvance')+(currency?' · валюта инвойса '+currency:'')+'; факт оплаты проверить.');
  if(!fieldValue('creditedAdvance')||share)lines.push('Аванс: '+advance+'; срок — '+translateTerms(describe(s,'advance'))+'.');
  lines.push('Отгрузка: '+translateTerms(describe(s,'shipping'))+'; поставка: '+translateTerms(describe(s,'delivery'))+'.');
- if(deal.payTerms.length)lines.push('Оплата: '+deal.payTerms.map(x=>translateTerms(x.value)).join('; '));
+ if(deal.payTerms.length)lines.push('Оплата: '+deal.payTerms.map(x=>translatePayClause(translateTerms(x.value))).join('; '));
  const warnings=[];
  if(fieldValue('seller')&&fieldValue('beneficiary')&&fieldValue('seller').toLowerCase()!==fieldValue('beneficiary').toLowerCase())warnings.push('поставщик и получатель денег различаются — проверить основание платежа');
  if(!fieldValue('payer'))warnings.push('фактический плательщик');
@@ -451,6 +493,26 @@ async function readDocument(file,job,report){
      }
     }finally{canvas.width=canvas.height=0}
    }
+   // A digitally readable PDF can still contain raster-only payment clauses.
+   // Preserve the text result first; supplement only a clearly labelled clause.
+   if(i===1&&text.replace(/\s/g,'').length>=50){
+    const d=readDeal(text),s=d.seller[0]?.value,b=d.beneficiary[0]?.value;
+    if(s&&b&&s.toLowerCase()!==b.toLowerCase()&&!d.payTerms.length&&parseInvoice(text).amount){
+     showText('Текст прочитан; дополнительно проверяем условия оплаты на изображении.',text);
+     let c,cut;
+     try{
+      const base=page.getViewport({scale:1}),v=page.getViewport({scale:Math.min(3,2600/Math.max(base.width,base.height))});
+      c=document.createElement('canvas');c.width=Math.ceil(v.width);c.height=Math.ceil(v.height);
+      report('Дополнительное распознавание условий оплаты…');
+      await bounded(page.render({canvasContext:c.getContext('2d'),viewport:v}).promise,20000,'Отрисовка для условий оплаты',job);guard(job);
+      cut=document.createElement('canvas');cut.width=c.width;cut.height=Math.ceil(c.height*.34);
+      cut.getContext('2d').drawImage(c,0,Math.floor(c.height*.66),c.width,cut.height,0,0,cut.width,cut.height);
+      const extra=await recognize(cut,label+' · условия оплаты','6');guard(job);
+      const clause=extractPayClause(extra);if(clause)text+='\nPayment terms: '+clause;
+     }catch(e){guard(job);report('Основные поля сохранены; дополнительные условия требуют ручной сверки.');}
+     finally{if(c)c.width=c.height=0;if(cut)cut.width=cut.height=0;}
+    }
+   }
    pages.push(text);page.cleanup();
    if(i===1&&doc.numPages>1&&parseInvoice(text).amount){showText('Первая страница прочитана. Остальные страницы ещё обрабатываются.',text);report('Первая страница готова; читаем приложения…');}
   }
@@ -485,5 +547,5 @@ field('read').onclick=()=>{beginJob();clearFields();showText('Текст обр�
 field('copyBrief').onclick=copyBrief;
 for(const id of ['amount','type','rate'])field(id).oninput=calculate;
 field('currency').onchange=()=>{field('rate').value='';calculate()};calculate();
-field('file').disabled=false;status('Версия 0.6 · Выберите файл. Для PDF и фото нужен интернет, чтобы загрузить модуль чтения.');
+field('file').disabled=false;status('Версия 0.7 · Выберите файл. Для PDF и фото нужен интернет, чтобы загрузить модуль чтения.');
 </script></html>
