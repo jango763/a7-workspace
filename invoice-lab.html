@@ -11,7 +11,7 @@ const dealFields = [
  ['buyer','Покупатель','Кто заказывает товар или услугу','buyer|purchaser|bill(?:ed)? to|sold to|покупатель|заказчик'],
  ['payer','Плательщик','Кто указан для оплаты','payer(?: name)?|remitter(?: name)?|плательщик'],
  ['seller','Поставщик','Кто выставил счёт','seller|supplier|vendor|поставщик|продавец|исполнитель'],
- ['beneficiary','Получатель денег','На чьё имя открыт счёт','account name\\\\s*/\\\\s*beneficiary|beneficiary(?: name)?|name of beneficiary|account (?:holder|name)|payee|получатель (?:денег|платежа|средств)|бенефициар'],
+ ['beneficiary','Получатель денег','На чьё имя открыт счёт','account name\\s*/\\s*beneficiary|beneficiary(?: name)?|name of beneficiary|account (?:holder|name)|payee|получатель (?:денег|платежа|средств)|бенефициар'],
  ['bank','Банк получателя','В какой банк направляется платёж','beneficiary(?:[’\x27]s)? bank(?: name)?|bank of beneficiary|receiving bank|bank name|банк (?:получателя|бенефициара)|наименование банка'],
  ['location','Страна или адрес банка','Где находится банк получателя','(?:beneficiary bank|bank) (?:country|address)|(?:страна|адрес) банка(?: получателя)?'],
  ['purpose','Предмет оплаты','За что выставлен счёт','description of (?:goods|services)|goods description|payment for|предмет (?:оплаты|поставки)|описание (?:товара|услуг)|наименование товара'],
@@ -20,26 +20,32 @@ const dealFields = [
 const dealLabels=dealFields.map(([id,,,labels])=>[id,new RegExp('^(?:'+labels+')(?:\\s*[:：]\\s*(.*)|\\s+[-–—]\\s+(.+)|\\s*)$','iu')]);
 const otherLabel=/^(?:[\p{L}][\p{L}\s./_-]{0,48}[:：]|(?:swift|bic|iban|account no|invoice|grand total|subtotal|итого|инвойс|bank details|payment details|address|tax id)\b)/iu;
 function readDeal(text){
- const original=text.normalize('NFKC').split(/\r?\n/);const lines=original.flatMap(s=>s.split(/\t+| {2,}/)).map(s=>s.trim());
+ const original=text.normalize("NFKC").split(/\r?\n/);
  const fields=Object.fromEntries(dealFields.map(([id])=>[id,[]]));
  function label(line){
-  for(const [id,rx] of dealLabels){
-   const match=rx.exec(line);if(match)return {id,value:(match[1]||match[2]||'').trim()};
-  }
+  for(const [id,rx] of dealLabels){const m=rx.exec(line);if(m)return {id,value:(m[1]||m[2]||"").trim()};}
+  const m=line.match(/^(buyer|seller|supplier|покупатель|поставщик)\s+(.+)$/iu);
+  return m?{id:/buyer|покупатель/iu.test(m[1])?"buyer":"seller",value:m[2]}:null;
  }
- for(let i=0;i<lines.length;i++){
-  const line=lines[i];let hit=label(line);if(!hit){const m=line.match(/^(buyer|seller|supplier|покупатель|поставщик)\s+(.+)$/iu);if(m)hit={id:/buyer|покупатель/iu.test(m[1])?'buyer':'seller',value:m[2]};}if(!hit)continue;
-  let value=hit.value,source=line;
+ const rows=original.map(line=>[...line.matchAll(/\S(?:.*?\S)?(?=\t+| {2,}|$)/g)].map(m=>({value:m[0],x:m.index})));
+ function add(id,value,source){if(value&&!fields[id].some(v=>v.value===value))fields[id].push({value,source});}
+ for(let i=0;i<rows.length;i++)for(const c of rows[i]){
+  let hit=label(c.value);
+  if(!hit)continue;
+  if(hit.id==="purpose"&&!hit.value&&rows[i].some(v=>/^(?:qty|quantity|unit price|GTIP code|HS code)/iu.test(v.value)))continue;
+  let value=hit.value,source=c.value;
   if(!value){
-   let n=i+1;while(n<lines.length&&!lines[n])n++;
-   const next=lines[n];if(!next||label(next)||otherLabel.test(next)||/^[\d$€¥]/.test(next))continue;
-   value=next;source=line+' '+value;
+   const next=rows[i+1]?.find(v=>Math.abs(v.x-c.x)<=5);
+   if(!next||label(next.value)||otherLabel.test(next.value)||/^[\d$€¥]/.test(next.value))continue;
+   value=next.value;source+=" "+value;
+   if(hit.id==="seller"||hit.id==="buyer"){
+    const suffix=rows[i+2]?.find(v=>Math.abs(v.x-c.x)<=5);
+    if(suffix&&/^(?:Ltd\.?(?:\s+Şti\.?)?|Limited|LLC|GmbH|Şti\.?)$/iu.test(suffix.value)){value+=" "+suffix.value;source+=" "+suffix.value;}
+   }
   }
-  // A second labelled field on the same line often comes from a two-column PDF.
-  if(value.includes(':')||value.length>280||/^[-–—.\s]+$/.test(value))continue;
-  if(!fields[hit.id].some(item=>item.value===value))fields[hit.id].push({value,source});
+  if(value.includes(":")||value.length>280||/^[-–—.\s]+$/.test(value))continue;
+  add(hit.id,value,source);
  }
- if(!fields.seller.length){const at=original.findIndex(l=>/^\s*(?:supplier|seller|поставщик)(?:\s{2,}|\s*$)/iu.test(l));if(at>=0&&original[at+1]){let value=original[at+1].trim().split(/\t+| {2,}/)[0];if(original[at+2]&&/^\s*(?:ltd\.?|limited|şti\.?)/iu.test(original[at+2]))value+=' '+original[at+2].trim().split(/\t+| {2,}/)[0];if(value&&!otherLabel.test(value))fields.seller.push({value,source:original[at+1].trim()});}}
  return fields;
 }
 const scheduleFields=[
