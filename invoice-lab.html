@@ -1,13 +1,18 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>А7 · Тест загрузки инвойса</title><style>
 *{box-sizing:border-box}body{margin:0;background:#eef3f6;color:#19354a;font:16px/1.5 system-ui,sans-serif}main{max-width:790px;margin:auto;padding:28px 16px 60px}h1{font-size:clamp(26px,5vw,40px);margin:0}h2{font-size:20px;margin:0 0 12px}section{background:#fff;padding:22px;border:1px solid #d3dee5;border-radius:16px;margin:16px 0}p{margin:8px 0}label{display:block;font-weight:600}input,select,textarea,button{width:100%;padding:10px;border:1px solid #a7b8c3;border-radius:8px;font:inherit;color:inherit}button{background:#184768;color:#fff;cursor:pointer;width:auto;margin:8px 4px 0 0}button:focus-visible,input:focus-visible{outline:3px solid #1781bf}input[type=file]{background:#f4f7fa}summary{cursor:pointer;margin:12px 0}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}small{color:#476173}output{display:block;font-size:26px;font-weight:700}#status,#details{overflow-wrap:anywhere}@media(max-width:530px){.fields{grid-template-columns:1fr}}
-#status{padding:12px 14px;background:#e8f4fa;border-left:4px solid #21648a;border-radius:5px}#status:empty{display:none}:is(#dealList,#scheduleList){margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}:is(#dealList,#scheduleList)>div{border-top:1px solid #d3dee5;padding-top:8px}:is(#dealList,#scheduleList) dt{font-size:14px;color:#476173}:is(#dealList,#scheduleList) dd{margin:3px 0;overflow-wrap:anywhere;font-weight:600}:is(#dealList,#scheduleList) summary,:is(#dealList,#scheduleList) small{font-size:13px;font-weight:400}:is(#dealList,#scheduleList) small{display:block}</style><main><h1>Инвойс · тестовая версия 0.4</h1><p>Предварительный расчёт банковского перевода за импорт. Документ обрабатывается в браузере.</p>
+#status{padding:12px 14px;background:#e8f4fa;border-left:4px solid #21648a;border-radius:5px}#status:empty{display:none}:is(#dealList,#scheduleList){margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}:is(#dealList,#scheduleList)>div{border-top:1px solid #d3dee5;padding-top:8px}:is(#dealList,#scheduleList) dt{font-size:14px;color:#476173}:is(#dealList,#scheduleList) dd{margin:3px 0;overflow-wrap:anywhere;font-weight:600}:is(#dealList,#scheduleList) summary,:is(#dealList,#scheduleList) small{font-size:13px;font-weight:400}:is(#dealList,#scheduleList) small{display:block}</style><main><h1>Инвойс · тестовая версия 0.5</h1><p>Предварительный расчёт банковского перевода за импорт. Документ обрабатывается в браузере.</p>
 <section><h2>Загрузить инвойс</h2><label for="file">PDF, фото или TXT · до 15 МБ</label><input id="file" type="file" disabled accept=".pdf,.txt,.jpg,.jpeg,.png,.webp,application/pdf,text/plain,image/jpeg,image/png,image/webp"><p id="status" role="status" aria-live="polite">Если выбор файла недоступен, откройте эту страницу в Safari или Chrome.</p>
 <details><summary>Вставить текст вручную</summary><label for="paste">Текст из инвойса</label><textarea rows="5" id="paste"></textarea><button id="read">Распознать поля</button></details></section>
 <section id="deal" hidden><h2>Кто кому платит</h2><dl id="dealList"></dl><p id="dealTip" class="hint"></p></section>
 <section id="schedule" hidden><h2>Аванс и сроки</h2><dl id="scheduleList"></dl></section>
 <section><h2>Проверить поля</h2><div class="fields"><label>Сумма инвойса<input id="amount" inputmode="decimal"></label><label>Валюта<select id="currency"><option value="">Выберите валюту</option><option>CNY</option><option>USD</option><option>EUR</option><option>AED</option></select></label><label>Клиент<select id="type"><option value="">Уточните у клиента</option><option value="ul">Юридическое лицо / ИП</option><option value="fl">Физическое лицо</option></select></label><label>Курс заявки, ₽ за единицу<input id="rate" inputmode="decimal"></label></div><small>Курс для реальной сделки уточните перед отправкой расчёта.</small></section>
-<section aria-live="polite"><h2>Расчёт</h2><p id="details"></p><output id="result"></output><small id="note"></small></section></main><script>
+<section aria-live="polite"><h2>Расчёт</h2><p id="details"></p><output id="result"></output><small id="note"></small></section>
+<section id="briefSection" hidden><h2>Краткий отчёт по инвойсу</h2><p><small>Для передачи руководителю или коллеге. Проверьте по оригиналу перед отправкой. Номера счетов и банковские идентификаторы не включаются.</small></p><label for="briefText">Сводка сделки</label><textarea id="briefText" rows="14" readonly style="resize:vertical;background:#f4f7fa;line-height:1.55"></textarea><button id="copyBrief" type="button">Скопировать отчёт</button><p id="briefStatus" role="status" aria-live="polite"></p></section>
+</main><script>
 const dealFields = [
+ ['origin','Страна происхождения товара','Не путать со страной банка и отправления','country of origin|origin country|страна происхождения(?: товара)?'],
+ ['dispatchCountry','Страна отправления','Фактическая страна отправления','country of dispatch|country of shipment|ship from|страна отправления|место отгрузки'],
+ ['contractNo','Номер договора','Договор, указанный в инвойсе','[cс]ontract(?: no\\.?| number| #)|договор(?: №| номер)?'],
  ['invoiceNo','Номер инвойса','Номер документа','invoice(?: no\\.?| number)?|fattura(?: nr\\.?| n\\.?)?|инвойс(?: №)?'],
  ['invoiceDate','Дата инвойса','Дата выставления','invoice date|data fattura|date|дата инвойса'],
  ['consignee','Адресат / грузополучатель','Не обязательно покупатель или плательщик','destinatario|consignee|грузополучатель'],
@@ -186,7 +191,7 @@ const num=id=>Number(field(id).value.replace(/\s/g,'').replace(',','.'));
 
 function calculate(){
  const amount=num('amount'),rate=num('rate'),type=field('type').value;
- field('result').textContent='';field('note').textContent='';
+ field('result').textContent='';field('note').textContent='';renderBrief();
  if(!field('currency').value||!(amount>0&&rate>0)||!Number.isSafeInteger(Math.round(amount*rate*100))||!type){field('details').textContent='Для расчёта нужны сумма, валюта, тип клиента и курс.';return}
  const base=Math.round(amount*rate*100)/100;
  field('details').textContent='Инвойс в рублях: '+rub(base);
@@ -198,8 +203,88 @@ function calculate(){
  field('details').textContent+=' · Комиссия: '+rub(fee)+' · НДС 22% на комиссию: '+rub(vat);
  field('result').textContent='Итого: '+rub(base+fee+vat);
 }
-function clearFields(){renderDeal('');for(const id of ['amount','currency','type','rate'])field(id).value='';calculate()}
+
+let briefSource='';
+function buildBrief(text,values={}){
+ const deal=readDeal(text),s=readSchedule(text),invoice=parseInvoice(text);
+ const one=(o,k)=>o[k]?.length===1?o[k][0].value:'';
+ const fieldValue=k=>one(deal,k);
+ const missing='не указано / не распознано';
+ const describe=(o,k)=>one(o,k)||(o[k]?.length>1?'несколько значений — сверить':missing);
+ const fmt=n=>n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const rawAmount=values.amount===undefined?invoice.amount:values.amount;
+ const currency=values.currency===undefined?invoice.currency:values.currency;
+ const amount=Number(rawAmount);
+ const validAmount=Number.isFinite(amount)&&amount>0&&Number.isSafeInteger(Math.round(amount*100))&&!!currency;
+ const money=n=>fmt(n)+' '+currency;
+ const translateTerms=v=>String(v||'').replace(/\bwithin\b/gi,'в течение').replace(/\bbanking days\b/gi,'банковских дней').replace(/\bbusiness days\b/gi,'рабочих дней').replace(/\bcalendar days\b/gi,'календарных дней').replace(/\bafter receipt of (?:the )?advance\b/gi,'после получения аванса').replace(/\bafter signing (?:the )?contract\b/gi,'после подписания договора').replace(/\bbefore shipment\b/gi,'до отгрузки').replace(/\badvance\b/gi,'аванс').replace(/\bprepayment\b/gi,'предоплата').replace(/\bbalance\b/gi,'остаток').replace(/^(?:Shipment|Shipping|Dispatch)\s*:\s*/i,'').replace(/^Delivery\s*:\s*/i,'').replace(/^аванс\s*:\s*/i,'');
+ let goods=fieldValue('purpose');
+ // Only use visible descriptions in clearly labelled item rows, not a random product-code guess.
+ if(!goods){
+  const lines=text.split(/\r?\n/);const start=lines.findIndex(l=>/description of goods/i.test(l)&&/(?:qty|quantity)/i.test(l));
+  if(start>=0){const items=[];for(const line of lines.slice(start+1)){
+   const m=line.trim().match(/^\d{1,4}\s+\S+\s+\S+\s+(.+?)\s+(?:\d{4}\s?\d{4}|\d{6}|\d{10})\s+.+?\s+\d+\s+/);
+   if(m&&!items.includes(m[1]))items.push(m[1]);
+  }if(items.length)goods=items.slice(0,4).join('; ')+(items.length>4?'; и др.':'');}
+ }
+ const share=one(s,'share'),shareNumber=share&&/^\d+(?:[.,]\d+)?\s*%$/.test(share.trim())?Number(share.replace('%','').replace(',','.')):NaN;
+ const lines=['СВОДКА ПО ИНВОЙСУ'];
+ const identity=[fieldValue('invoiceNo'),fieldValue('invoiceDate')].filter(Boolean).join(' от ');
+ if(identity)lines.push('Инвойс: '+identity);
+ if(fieldValue('contractNo'))lines.push('Договор: '+fieldValue('contractNo'));
+ lines.push('Товар / услуга: '+(goods||missing));
+ lines.push('Маршрут товара: '+describe(deal,'dispatchCountry')+' → '+describe(deal,'ship'));
+ if(fieldValue('origin'))lines.push('Происхождение товара: '+fieldValue('origin'));
+ lines.push('Сумма инвойса: '+(validAmount?money(amount):missing));
+ lines.push('Покупатель: '+describe(deal,'buyer'));
+ if(fieldValue('consignee'))lines.push('Грузополучатель: '+fieldValue('consignee'));
+ lines.push('Поставщик: '+describe(deal,'seller'));
+ lines.push('Плательщик: '+describe(deal,'payer'));
+ lines.push('Получатель денег: '+describe(deal,'beneficiary'));
+ lines.push('Банк / страна или адрес банка: '+describe(deal,'bank')+' / '+describe(deal,'location'));
+ const basis=one(deal,'incoterms');if(basis)lines.push('Incoterms: '+basis);
+ let advance=share||describe(s,'share');
+ // A conditional estimate, not the amount actually due or a confirmation of an unpaid balance.
+ if(validAmount&&Number.isFinite(shareNumber)&&shareNumber>=0&&shareNumber<=100){
+  const totalMinor=Math.round(amount*100),advanceMinor=Math.round(totalMinor*shareNumber/100);
+  advance+=' ('+money(advanceMinor/100)+' от суммы инвойса, расчётно)';
+  lines.push('Аванс: '+advance);
+  lines.push('Остальная часть суммы: '+money((totalMinor-advanceMinor)/100)+' (расчётно, не подтверждение задолженности)');
+ }else lines.push('Аванс: '+advance);
+ lines.push('Когда внести аванс: '+translateTerms(describe(s,'advance')));
+ lines.push('Отгрузка: '+translateTerms(describe(s,'shipping')));
+ lines.push('Поставка: '+translateTerms(describe(s,'delivery')));
+ if(deal.payTerms.length)lines.push('Условия оплаты: '+deal.payTerms.map(x=>translateTerms(x.value)).join('; '));
+ const warnings=[];
+ if(fieldValue('seller')&&fieldValue('beneficiary')&&fieldValue('seller').toLowerCase()!==fieldValue('beneficiary').toLowerCase())warnings.push('Поставщик и получатель денег различаются; проверить основание платежа.');
+ if(!fieldValue('payer'))warnings.push('Уточнить фактического плательщика.');
+ if(!fieldValue('beneficiary'))warnings.push('Подтвердить получателя платежа.');
+ if(!fieldValue('dispatchCountry')||!fieldValue('ship'))warnings.push('Уточнить маршрут товара.');
+ if(!validAmount)warnings.push('Сверить итоговую сумму и валюту.');
+ if(!goods)warnings.push('Уточнить наименование товара.');
+ if(!one(s,'advance')||!one(s,'delivery'))warnings.push('Сверить условия аванса и поставки с контрактом.');
+ if(values.type)lines.push('Тип клиента (поле расчёта): '+(values.type==='ul'?'ЮЛ / ИП':'ФЛ'));
+ if(values.rate>0&&validAmount)lines.push('Введённый курс: '+values.rate+' ₽/'+currency+'; эквивалент инвойса: '+fmt(amount*values.rate)+' ₽ (без комиссии).');
+ if(warnings.length)lines.push('Уточнить: '+warnings.join(' '));
+ lines.push('Предварительно по инвойсу. Реквизиты, условия и допустимость платежа требуют проверки.');
+ return lines.join('\n');
+}
+function renderBrief(){
+ const visible=!!briefSource.trim();
+ field('briefSection').hidden=!visible;
+ field('briefText').value=visible?buildBrief(briefSource,{amount:num('amount'),currency:field('currency').value,type:field('type').value,rate:num('rate')}):'';
+ field('briefStatus').textContent='';
+}
+async function copyBrief(){
+ const el=field('briefText');
+ if(!el.value)return;
+ try{await navigator.clipboard.writeText(el.value);field('briefStatus').textContent='Отчёт скопирован.';}
+ catch{el.focus();el.select();el.setSelectionRange(0,el.value.length);try{if(document.execCommand('copy')){field('briefStatus').textContent='Отчёт скопирован.';return}}catch{}field('briefStatus').textContent='Текст выделен — нажмите «Копировать».';}
+}
+
+function clearFields(){briefSource='';renderDeal('');for(const id of ['amount','currency','type','rate'])field(id).value='';calculate()}
 function applyText(text){
+ briefSource=text;
  renderDeal(text);
  const x=parseInvoice(text);
  for(const key of ['amount','currency','type'])field(key).value=String(x[key]);
@@ -353,7 +438,8 @@ field('file').onchange=async()=>{
  }finally{clearTimeout(timeout)}
 };
 field('read').onclick=()=>{beginJob();clearFields();showText('Текст обработан.',field('paste').value)};
+field('copyBrief').onclick=copyBrief;
 for(const id of ['amount','type','rate'])field(id).oninput=calculate;
 field('currency').onchange=()=>{field('rate').value='';calculate()};calculate();
-field('file').disabled=false;status('Версия 0.4 · Выберите файл. Для PDF и фото нужен интернет, чтобы загрузить модуль чтения.');
+field('file').disabled=false;status('Версия 0.5 · Выберите файл. Для PDF и фото нужен интернет, чтобы загрузить модуль чтения.');
 </script></html>
