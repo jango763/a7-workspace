@@ -1,9 +1,10 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>А7 · Тест загрузки инвойса</title><style>
 *{box-sizing:border-box}body{margin:0;background:#eef3f6;color:#19354a;font:16px/1.5 system-ui,sans-serif}main{max-width:790px;margin:auto;padding:28px 16px 60px}h1{font-size:clamp(26px,5vw,40px);margin:0}h2{font-size:20px;margin:0 0 12px}section{background:#fff;padding:22px;border:1px solid #d3dee5;border-radius:16px;margin:16px 0}p{margin:8px 0}label{display:block;font-weight:600}input,select,textarea,button{width:100%;padding:10px;border:1px solid #a7b8c3;border-radius:8px;font:inherit;color:inherit}button{background:#184768;color:#fff;cursor:pointer;width:auto;margin:8px 4px 0 0}button:focus-visible,input:focus-visible{outline:3px solid #1781bf}input[type=file]{background:#f4f7fa}summary{cursor:pointer;margin:12px 0}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}small{color:#476173}output{display:block;font-size:26px;font-weight:700}#status,#details{overflow-wrap:anywhere}@media(max-width:530px){.fields{grid-template-columns:1fr}}
-#status{padding:12px 14px;background:#e8f4fa;border-left:4px solid #21648a;border-radius:5px}#status:empty{display:none}#dealList{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}#dealList>div{border-top:1px solid #d3dee5;padding-top:8px}#dealList dt{font-size:14px;color:#476173}#dealList dd{margin:3px 0;overflow-wrap:anywhere;font-weight:600}#dealList summary,#dealList small{font-size:13px;font-weight:400}#dealList small{display:block}</style><main><h1>Инвойс · тестовая версия</h1><p>Предварительный расчёт банковского перевода за импорт. Документ обрабатывается в браузере.</p>
+#status{padding:12px 14px;background:#e8f4fa;border-left:4px solid #21648a;border-radius:5px}#status:empty{display:none}:is(#dealList,#scheduleList){margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}:is(#dealList,#scheduleList)>div{border-top:1px solid #d3dee5;padding-top:8px}:is(#dealList,#scheduleList) dt{font-size:14px;color:#476173}:is(#dealList,#scheduleList) dd{margin:3px 0;overflow-wrap:anywhere;font-weight:600}:is(#dealList,#scheduleList) summary,:is(#dealList,#scheduleList) small{font-size:13px;font-weight:400}:is(#dealList,#scheduleList) small{display:block}</style><main><h1>Инвойс · тестовая версия</h1><p>Предварительный расчёт банковского перевода за импорт. Документ обрабатывается в браузере.</p>
 <section><h2>Загрузить инвойс</h2><label for="file">PDF, фото или TXT · до 15 МБ</label><input id="file" type="file" disabled accept=".pdf,.txt,.jpg,.jpeg,.png,.webp,application/pdf,text/plain,image/jpeg,image/png,image/webp"><p id="status" role="status" aria-live="polite">Если выбор файла недоступен, откройте эту страницу в Safari или Chrome.</p><button id="demo">Попробовать на примере</button>
 <details><summary>Вставить текст вручную</summary><label for="paste">Текст из инвойса</label><textarea rows="5" id="paste"></textarea><button id="read">Распознать поля</button></details></section>
 <section id="deal" hidden><h2>Кто кому платит</h2><dl id="dealList"></dl><p id="dealTip" class="hint"></p></section>
+<section id="schedule" hidden><h2>Аванс и сроки</h2><dl id="scheduleList"></dl></section>
 <section><h2>Проверить поля</h2><div class="fields"><label>Сумма инвойса<input id="amount" inputmode="decimal"></label><label>Валюта<select id="currency"><option value="">Выберите валюту</option><option>CNY</option><option>USD</option><option>EUR</option><option>AED</option></select></label><label>Клиент<select id="type"><option value="">Уточните у клиента</option><option value="ul">Юридическое лицо / ИП</option><option value="fl">Физическое лицо</option></select></label><label>Курс заявки, ₽ за единицу<input id="rate" inputmode="decimal"></label></div><small>Курс для реальной сделки уточните перед отправкой расчёта.</small></section>
 <section aria-live="polite"><h2>Расчёт</h2><p id="details"></p><output id="result"></output><small id="note"></small></section></main><script>
 const dealFields = [
@@ -40,7 +41,66 @@ function readDeal(text){
  }
  return fields;
 }
+const scheduleFields=[
+ ['share','Размер аванса'], ['advance','Когда внести аванс'],
+ ['shipping','Срок отгрузки'], ['delivery','Срок поставки']
+];
+function readSchedule(text){
+ const result=Object.fromEntries(scheduleFields.map(([key])=>[key,[]]));
+ const advance=/предоплат|(?:размер|срок|сумма) аванса|авансов|аванс(?:а|ом|у)?(?=[^а-яё]|$)|\b(?:advance(?: payment)?|deposit|down[- ]payment|pre[- ]?payment|in advance)\b/iu;
+ const dispatch=/отгруз|отправк|\b(?:ship(?:ment|ping|ped)?|dispatch(?:ed)?)\b/iu;
+ const delivery=/поставк|доставк|\b(?:deliver(?:y|ed)?|lead time|arrival|ETA)\b/iu;
+ const duration=/\d+\s*(?:[-–]\s*\d+\s*)?(?:(?:рабоч\S*|календар\S*|банков\S*|business|working|banking|calendar)\s+)?(?:дн|день|дня|недел|месяц|сут|days?|weeks?|months?)/iu;
+ const date=/\b\d{1,4}[.\/-]\d{1,2}[.\/-]\d{2,4}\b|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2}\b|\b\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|январ|феврал|марта|апрел|мая|июн|июл|август|сентябр|октябр|ноябр|декабр)/iu;
+ const relative=/\b(?:before|after|within|upon|on receipt|immediately|at sight)\b|до\s+(?:отгруз|поставк|подпис|начал)|после\s|с момента|со дня|при подписании|в день|незамедлительно/iu;
+ const balance=/остат(?:ок|ка)|окончательн\S* платеж|\bbalance\b|\bremainder\b/iu;
+ const depositReference=/\b(?:after|upon|from|following|of)\s+(?:(?:receipt|payment)\s+of\s+)?(?:the\s+)?(?:advance|prepayment|deposit|down payment)|после\s+(?:получения\s+|внесения\s+|оплаты\s+)?(?:аванс|предоплат)|с момента\s+(?:получения\s+)?(?:предоплат|аванс)/iu;
+ function add(key,value,source){
+  if(!result[key].some(x=>x.value===value))result[key].push({value,source});
+ }
+ const lines=text.normalize('NFKC').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+ for(let i=0;i<lines.length;i++){
+  let source=lines[i];if(source.length>1500)continue;
+  if(/[:：]$/.test(source)&&/оплат|аванс|отгруз|поставк|доставк|payment|deposit|delivery|ship|dispatch|lead time/i.test(source)&&lines[i+1]&&!otherLabel.test(lines[i+1]))source+=' '+lines[++i];
+  while(lines[i+1]&&source.length<800&&/^(?:(?:within|after|before|upon|of receipt|working days|business days)\b|после\s|до\s|с момента\s|со дня\s|рабочих дней|календарных дней)/iu.test(lines[i+1]))source+=' '+lines[++i];
+  // A balance due date must never be attributed to the advance.
+  for(const clause of source.split(/;|\s*\|\s*|,\s*(?=(?:the\s+)?(?:balance|remainder|остаток|\d+(?:[.,]\d+)?\s*%))/iu)){
+   const part=clause.trim();if(!part||balance.test(part))continue;
+   const hasTime=duration.test(part)||date.test(part)||relative.test(part);
+   const isAdvance=advance.test(part)&&!depositReference.test(part);
+   const startsLogistics=/^(?:срок\s+)?(?:отгруз|отправк|поставк|доставк|ship(?:ment|ping|ped)?\b|dispatch|delivery|lead time|ETA\b)/iu.test(part);
+   if(isAdvance&&!startsLogistics){
+    const percentages=[...part.matchAll(/\d+(?:[.,]\d+)?\s*%/g)];
+    if(percentages.length===1&&parseFloat(percentages[0][0].replace(',','.'))<=100)add('share',percentages[0][0],source);
+    if(hasTime)add('advance',part,source);
+   }else if(hasTime&&(startsLogistics||/^(?:дата|плановая дата|ожидаемая дата|предполагаемый срок)\s+(?:отгруз|поставк|доставк)|^(?:estimated|expected|latest|scheduled)\s+(?:ship|dispatch|arrival|delivery)|(?:будет (?:поставлен|отгружен)|will be (?:delivered|shipped))/iu.test(part))){
+    if(dispatch.test(part)&&(!delivery.test(part)||/^(?:срок\s+)?(?:отгруз|ship|dispatch)/iu.test(part)))add('shipping',part,source);
+    else if(delivery.test(part))add('delivery',part,source);
+   }
+  }
+ }
+ return result;
+}
+function renderSchedule(text){
+ const section=field('schedule');section.hidden=!text.trim();
+ const list=field('scheduleList');list.replaceChildren();if(section.hidden)return;
+ const data=readSchedule(text);
+ for(const [key,label] of scheduleFields){
+  const row=document.createElement('div'),title=document.createElement('dt'),value=document.createElement('dd');
+  title.textContent=label;
+  const hits=data[key];value.textContent=hits.length===1?hits[0].value:hits.length?'Есть несколько условий. Сверьте по документу.':'Не распознано — проверьте инвойс и контракт.';
+  if(hits.length){
+   const proof=document.createElement('details'),summary=document.createElement('summary');
+   summary.textContent='Строка в инвойсе';proof.append(summary);
+   for(const h of hits.slice(0,5)){const line=document.createElement('small');line.textContent=h.source;proof.append(line)}
+   value.append(proof);
+  }
+  row.append(title,value);list.append(row);
+ }
+}
+
 function renderDeal(text){
+ renderSchedule(text);
  const box=field('deal');box.hidden=!text.trim();
  const list=field('dealList');list.replaceChildren();if(box.hidden)return;
  const data=readDeal(text);
@@ -223,7 +283,7 @@ field('file').onchange=async()=>{
  }finally{clearTimeout(timeout)}
 };
 field('read').onclick=()=>{beginJob();clearFields();showText('Текст обработан.',field('paste').value)};
-field('demo').onclick=()=>{beginJob();clearFields();const text='INVOICE A7-DEMO\nBuyer: ООО Пример\nSeller: Demo Equipment Co.\nBeneficiary name: Demo Equipment Co.\nBeneficiary bank: Example Trade Bank\nBank country: Китай\nDescription of goods: Насосы для производства\nShip to: Казань, Россия\nGrand total: CNY 850,000.00';field('paste').value=text;applyText(text);field('rate').value='12';calculate();field('status').textContent='Учебный пример. Итог из инвойса — CNY 850,000.00. Условный курс — 12 ₽.'};
+field('demo').onclick=()=>{beginJob();clearFields();const text='INVOICE A7-DEMO\nBuyer: ООО Пример\nSeller: Demo Equipment Co.\nBeneficiary name: Demo Equipment Co.\nBeneficiary bank: Example Trade Bank\nBank country: Китай\nDescription of goods: Насосы для производства\nShip to: Казань, Россия\nАванс: 30% в течение 5 банковских дней после подписания контракта\nСрок поставки: 45 календарных дней после получения аванса\nGrand total: CNY 850,000.00';field('paste').value=text;applyText(text);field('rate').value='12';calculate();field('status').textContent='Учебный пример. Итог из инвойса — CNY 850,000.00. Условный курс — 12 ₽.'};
 for(const id of ['amount','type','rate'])field(id).oninput=calculate;
 field('currency').onchange=()=>{field('rate').value='';calculate()};calculate();
 field('file').disabled=false;status('Выберите файл. Для PDF и фото нужен интернет, чтобы загрузить модуль чтения.');
