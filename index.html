@@ -811,7 +811,7 @@
   }
 
   function calcBankTariff(bodyCents,type,basis,exporting){
-  if(exporting)return {minRub:100000000,minFee:100,feeCents:8197,vatCents:1803,pct:'100 ₽ с НДС',floorApplied:false};
+  if(exporting)return {minRub:100000000,minFee:100,feeCents:8197,vatCents:1803,pct:'фиксированная',floorApplied:false};
   const corporate=type!=='fl',minRub=corporate?500000:300000,minFee=type==='agent'?30000:corporate?20000:10000,pct=type==='ul'?'0,3%':'0,5%';
   const nominal=Math.round(bodyCents*(type==='ul'?3:5)/1000);
   const gross=nominal+Math.round(nominal*22/100);
