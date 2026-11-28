@@ -235,10 +235,15 @@
       <div class="card">
         <h2>Параметры ВЭД-платежа</h2>
         <div class="row">
+          <label for="vedDirection">Направление банковского платежа</label>
+          <select id="vedDirection"><option value="import">Импорт</option><option value="export">Экспорт (корпоративный блок)</option></select>
+        </div>
+        <div class="row">
           <label for="vedClientType">Статус клиента</label>
           <select id="vedClientType">
             <option value="ul">Юридическое лицо / ИП (0,3% + НДС)</option>
             <option value="fl">Физическое лицо (0,5% + НДС)</option>
+            <option value="agent">Клиент-агент (ЮЛ/ИП, 0,5% + НДС)</option>
           </select>
         </div>
         <div class="row">
@@ -258,7 +263,12 @@
           <label for="vedRate">Курс ЦБ (фикс до 18:00)<span class="sub">Укажите актуальный курс ЦБ</span></label>
           <input type="text" inputmode="decimal" id="vedRate" placeholder="Курс заявки">
         </div>
-        <div id="vedMinWarn" style="margin-top:8px;"></div>
+        <div class="row" id="vedMinBasisRow">
+          <label for="vedMinBasis">Минимальная комиссия: учёт НДС</label>
+          <select id="vedMinBasis"><option value="pending">Не уточнено (предварительный расчёт с НДС)</option><option value="gross">Минимум включает НДС</option><option value="net">НДС начисляется сверх минимума</option></select>
+        </div>
+        <div id="vedMinWarn" style="margin-top:8px;" role="status"></div>
+        <p id="vedTariffNote" class="hint"></p>
         <p class="hint">При оплате до 18:00 текущего дня действует курс ЦБ по условиям скрипта. Оплата через кассу или приложение ПСБ либо по реквизитам из другого банка.</p>
       </div>
 
@@ -266,7 +276,7 @@
         <h2>Итоговый расчет и КП для клиента</h2>
         <div class="result-box">
           <div class="res-line"><span>Тело платежа в рублях (по ЦБ):</span><strong id="vRubBody">—</strong></div>
-          <div class="res-line"><span>Тариф А7 (<span id="vRatePct">0,3%</span>):</span><strong id="vCommBase">—</strong></div>
+          <div class="res-line"><span>Комиссия без НДС (<span id="vRatePct">0,3%</span>):</span><strong id="vCommBase">—</strong></div>
           <div class="res-line"><span>НДС 22% на комиссию:</span><strong id="vCommVat">—</strong></div>
           <div class="res-line"><span>Итого комиссия с НДС:</span><strong id="vCommTotal" style="color:var(--gold);">—</strong></div>
           <div class="res-line big"><span>Всего к оплате в рублях:</span><strong id="vGrandTotal">—</strong></div>
@@ -800,16 +810,32 @@
     return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text) ? Number(text) : NaN;
   }
 
+  function calcBankTariff(bodyCents,type,basis,exporting){
+  if(exporting)return {minRub:100000000,minFee:100,feeCents:8197,vatCents:1803,pct:'100 ₽ с НДС',floorApplied:false};
+  const corporate=type!=='fl',minRub=corporate?500000:300000,minFee=type==='agent'?30000:corporate?20000:10000,pct=type==='ul'?'0,3%':'0,5%';
+  const nominal=Math.round(bodyCents*(type==='ul'?3:5)/1000);
+  const gross=nominal+Math.round(nominal*22/100);
+  const floorApplied=basis==='net'?nominal<minFee*100:gross<minFee*100;
+  let feeCents=nominal,vatCents=Math.round(nominal*22/100);
+  if(floorApplied){feeCents=basis==='net'?minFee*100:Math.round(minFee*100/1.22);vatCents=basis==='net'?Math.round(feeCents*22/100):minFee*100-feeCents;}
+  return {minRub,minFee,feeCents,vatCents,pct,floorApplied};
+}
+
   function calcVed() {
-    const type = document.getElementById('vedClientType').value;
+    const exporting = el('vedDirection').value === 'export';
+    el('vedClientType').disabled = exporting;
+    el('vedMinBasisRow').hidden = exporting;
+    el('cmpPanel').hidden = exporting || el('vedMode').value !== 'bank';
+    const type = exporting ? 'ul' : el('vedClientType').value;
+    const basis = el('vedMinBasis').value;
     const invoice = bankDecimal('vedAmount');
     const rate = bankDecimal('vedRate');
     clearQuote();
-    const minRub = type === 'ul' ? 500000 : 300000;
     const body = invoice * rate * 100;
     const bodyCents = Math.round(body + Number.EPSILON * body);
-    const feeCents = Math.round(bodyCents * (type === 'ul' ? 3 : 5) / 1000);
-    const vatCents = Math.round(feeCents * bankVatPercent / 100);
+    const tariff = calcBankTariff(bodyCents, type, basis, exporting);
+    const {minRub, minFee, feeCents, vatCents, pct, floorApplied} = tariff;
+    const ambiguousMinimum = !exporting && basis === 'pending' && (floorApplied || calcBankTariff(bodyCents,type,'net',false).floorApplied);
     const totalCents = bodyCents + feeCents + vatCents;
     const valid = invoice > 0 && rate > 0 && Number.isSafeInteger(totalCents) && bodyCents > 0;
     const rubBody = bodyCents / 100;
@@ -820,31 +846,34 @@
 
     const fmt = n => valid ? n.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₽' : '—';
     document.getElementById('vRubBody').innerText = fmt(rubBody);
-    document.getElementById('vRatePct').innerText = type === 'ul' ? '0,3%' : '0,5%';
+    document.getElementById('vRatePct').innerText = pct;
     document.getElementById('vCommBase').innerText = fmt(commBase);
     document.getElementById('vCommVat').innerText = fmt(commVat);
     document.getElementById('vCommTotal').innerText = fmt(commTotal);
     document.getElementById('vGrandTotal').innerText = fmt(grandTotal);
 
-    compareImport(valid && rubBody >= minRub, grandTotal);
+    compareImport(!exporting && valid && rubBody >= minRub && !ambiguousMinimum, grandTotal);
     const warnEl = document.getElementById('vedMinWarn');
-    el('bankCopy').disabled = !valid || rubBody < minRub;
+    el('bankCopy').disabled = !valid || rubBody < minRub || ambiguousMinimum || exporting;
     if (!valid) {
       warnEl.textContent = !el('vedRate').value.trim() ? 'Введите курс за единицу валюты, чтобы рассчитать комиссию, НДС и итог.'
         : 'Проверьте сумму и курс. Допускаются положительные числа с точкой или запятой.';
     } else if (rubBody < minRub) {
-      warnEl.innerHTML = `<span class="tag-warn">⚠️ Сумма меньше минимального порога (${minRub.toLocaleString('ru-RU')} ₽ для ${type === 'ul' ? 'ЮЛ' : 'ФЛ'})</span>`;
+      warnEl.innerHTML = `<span class="tag-warn">⚠️ Сумма меньше минимального порога (${minRub.toLocaleString('ru-RU')} ₽ для ${exporting ? 'экспорта' : type === 'fl' ? 'ФЛ' : 'корпоративного клиента'})</span>`;
     } else {
       warnEl.innerHTML = `<span class="tag-ok">✓ Проходит по минимальному порогу (${minRub.toLocaleString('ru-RU')} ₽)</span>`;
     }
 
-    document.getElementById('vDocsList').innerHTML = type === 'ul'
+    const minLabel = minFee.toLocaleString('ru-RU') + ' ₽';
+    put('vedTariffNote', exporting ? 'Экспорт: 100 ₽ с НДС, от 100 млн ₽. Сделка только через корпоративный блок; расчёт для справки.'
+      : 'Минимальная комиссия: ' + minLabel + '. ' + (ambiguousMinimum ? 'Уточните учёт НДС и выберите подтверждённый вариант перед отправкой КП.' : basis === 'net' ? 'НДС сверх минимума.' : basis === 'gross' ? 'Минимум с НДС.' : 'Минимум не влияет на результат.') + (floorApplied ? ' Применён минимум.' : '') + (type === 'agent' ? ' Для агента-ЮЛ/ИП применяется корпоративный порог; уточните индивидуальные условия.' : ''));
+    document.getElementById('vDocsList').innerHTML = exporting ? '• Передать запрос в корпоративный блок для определения пакета документов.' : type !== 'fl'
       ? '• Контракт, инвойс, бизнес-лицензия получателя.<br>• ВБК — по требованиям банка валютного контроля (в скрипте указан контракт свыше 3 млн ₽).'
       : '• Контракт / инвойс и бизнес-лицензия бенефициара';
   }
 
   function copyVedText() {
-    const type = document.getElementById('vedClientType').value === 'ul' ? 'ЮЛ/ИП' : 'ФЛ';
+    const type = ({ul:'ЮЛ/ИП',fl:'ФЛ',agent:'Клиент-агент'})[el('vedClientType').value];
     const curr = document.getElementById('vedCurr').value;
     const amount = bankDecimal('vedAmount').toLocaleString('ru-RU', {maximumFractionDigits: 8});
     const rate = document.getElementById('vedRate').value;
@@ -1119,6 +1148,8 @@
   }
   el('vedMode').addEventListener('change', switchVedMode);
   el('vedClientType').addEventListener('change', calcVed);
+  el('vedDirection').addEventListener('change', calcVed);
+  el('vedMinBasis').addEventListener('change', calcVed);
   el('vedCurr').addEventListener('change', () => {
     el('vedRate').value = '';
     el('cmpFx').value = '';
