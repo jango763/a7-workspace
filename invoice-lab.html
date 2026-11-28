@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>А7 · Тест загрузки инвойса</title><style>
 *{box-sizing:border-box}body{margin:0;background:#eef3f6;color:#19354a;font:16px/1.5 system-ui,sans-serif}main{max-width:790px;margin:auto;padding:28px 16px 60px}h1{font-size:clamp(26px,5vw,40px);margin:0}h2{font-size:20px;margin:0 0 12px}section{background:#fff;padding:22px;border:1px solid #d3dee5;border-radius:16px;margin:16px 0}p{margin:8px 0}label{display:block;font-weight:600}input,select,textarea,button{width:100%;padding:10px;border:1px solid #a7b8c3;border-radius:8px;font:inherit;color:inherit}button{background:#184768;color:#fff;cursor:pointer;width:auto;margin:8px 4px 0 0}button:focus-visible,input:focus-visible{outline:3px solid #1781bf}input[type=file]{background:#f4f7fa}summary{cursor:pointer;margin:12px 0}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}small{color:#476173}output{display:block;font-size:26px;font-weight:700}#status,#details{overflow-wrap:anywhere}@media(max-width:530px){.fields{grid-template-columns:1fr}}
-#status{padding:12px 14px;background:#e8f4fa;border-left:4px solid #21648a;border-radius:5px}#status:empty{display:none}:is(#dealList,#scheduleList){margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}:is(#dealList,#scheduleList)>div{border-top:1px solid #d3dee5;padding-top:8px}:is(#dealList,#scheduleList) dt{font-size:14px;color:#476173}:is(#dealList,#scheduleList) dd{margin:3px 0;overflow-wrap:anywhere;font-weight:600}:is(#dealList,#scheduleList) summary,:is(#dealList,#scheduleList) small{font-size:13px;font-weight:400}:is(#dealList,#scheduleList) small{display:block}</style><main><h1>Инвойс · тестовая версия 0.3</h1><p>Предварительный расчёт банковского перевода за импорт. Документ обрабатывается в браузере.</p>
+#status{padding:12px 14px;background:#e8f4fa;border-left:4px solid #21648a;border-radius:5px}#status:empty{display:none}:is(#dealList,#scheduleList){margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}:is(#dealList,#scheduleList)>div{border-top:1px solid #d3dee5;padding-top:8px}:is(#dealList,#scheduleList) dt{font-size:14px;color:#476173}:is(#dealList,#scheduleList) dd{margin:3px 0;overflow-wrap:anywhere;font-weight:600}:is(#dealList,#scheduleList) summary,:is(#dealList,#scheduleList) small{font-size:13px;font-weight:400}:is(#dealList,#scheduleList) small{display:block}</style><main><h1>Инвойс · тестовая версия 0.4</h1><p>Предварительный расчёт банковского перевода за импорт. Документ обрабатывается в браузере.</p>
 <section><h2>Загрузить инвойс</h2><label for="file">PDF, фото или TXT · до 15 МБ</label><input id="file" type="file" disabled accept=".pdf,.txt,.jpg,.jpeg,.png,.webp,application/pdf,text/plain,image/jpeg,image/png,image/webp"><p id="status" role="status" aria-live="polite">Если выбор файла недоступен, откройте эту страницу в Safari или Chrome.</p>
 <details><summary>Вставить текст вручную</summary><label for="paste">Текст из инвойса</label><textarea rows="5" id="paste"></textarea><button id="read">Распознать поля</button></details></section>
 <section id="deal" hidden><h2>Кто кому платит</h2><dl id="dealList"></dl><p id="dealTip" class="hint"></p></section>
@@ -8,6 +8,13 @@
 <section><h2>Проверить поля</h2><div class="fields"><label>Сумма инвойса<input id="amount" inputmode="decimal"></label><label>Валюта<select id="currency"><option value="">Выберите валюту</option><option>CNY</option><option>USD</option><option>EUR</option><option>AED</option></select></label><label>Клиент<select id="type"><option value="">Уточните у клиента</option><option value="ul">Юридическое лицо / ИП</option><option value="fl">Физическое лицо</option></select></label><label>Курс заявки, ₽ за единицу<input id="rate" inputmode="decimal"></label></div><small>Курс для реальной сделки уточните перед отправкой расчёта.</small></section>
 <section aria-live="polite"><h2>Расчёт</h2><p id="details"></p><output id="result"></output><small id="note"></small></section></main><script>
 const dealFields = [
+ ['invoiceNo','Номер инвойса','Номер документа','invoice(?: no\\.?| number)?|fattura(?: nr\\.?| n\\.?)?|инвойс(?: №)?'],
+ ['invoiceDate','Дата инвойса','Дата выставления','invoice date|data fattura|date|дата инвойса'],
+ ['consignee','Адресат / грузополучатель','Не обязательно покупатель или плательщик','destinatario|consignee|грузополучатель'],
+ ['payTerms','Условия оплаты','Текст условий, без автоматического вывода о сроке','payment terms|terms of payment|condizioni di pagamento|условия оплаты'],
+ ['incoterms','Условия поставки Incoterms','Базис поставки, не срок','incoterms|инкотермс'],
+ ['iban','IBAN (сверить оригинал)','Номер счёта, возможны ошибки OCR','iban'],
+ ['swift','SWIFT/BIC (сверить оригинал)','Банковский идентификатор','swift|bic|swift/bic'],
  ['buyer','Покупатель','Кто заказывает товар или услугу','buyer|purchaser|bill(?:ed)? to|sold to|покупатель|заказчик'],
  ['payer','Плательщик','Кто указан для оплаты','payer(?: name)?|remitter(?: name)?|плательщик'],
  ['seller','Поставщик','Кто выставил счёт','seller|supplier|vendor|поставщик|продавец|исполнитель'],
@@ -46,6 +53,22 @@ function readDeal(text){
   if(value.includes(":")||value.length>280||/^[-–—.\s]+$/.test(value))continue;
   add(hit.id,value,source);
  }
+ // Italian commercial invoice: supplier letterhead, recipient, local payment labels.
+ const flat=original.map(s=>s.trim()).filter(Boolean);
+ const isItalian=/\b(?:FT\s+VENDITA\s+ESTERO|TOTALE\s+DOCUMENTO)\b/i.test(text);
+ if(isItalian){
+  const first=flat.slice(0,10).find(s=>/^[\p{L}\d .&'’/-]{3,110}\b(?:S\.?\s*R\.?\s*L\.?|S\.?\s*P\.?\s*A\.?)\s*$/iu.test(s));
+  if(first&&!fields.seller.length)add('seller',first,first);
+  const number=text.match(/FT\s+VENDITA\s+ESTERO\s+N\.?\s*([\d/.-]+[A-Z0-9]+)\s+DEL\s+(\d{2}\/\d{2}\/\d{4})/i);
+  if(number){add('invoiceNo',number[1],number[0]);add('invoiceDate',number[2],number[0]);}
+  const dest=flat.findIndex(s=>/^DESTINATARIO\b/i.test(s));
+  if(dest>=0&&!fields.consignee.length){const next=flat[dest+1];if(next&&!/^(?:FT VENDITA|PART\.IVA|CONDIZIONI|\d)/i.test(next)&&next.length<100)add('consignee',next,flat[dest]+' '+next);}
+  const terms=flat.find(s=>/\bRIMESSA\s+DIRETTA\b/i.test(s));if(terms)add('payTerms','RIMESSA DIRETTA (прямой платёж)',terms);
+  const due=text.match(/SCADENZE[^\n]*\n[^\n]*?(\d{2}\/\d{2}\/\d{4})/i);if(due)add('payTerms','Дата оплаты по SCADENZE: '+due[1],due[0]);
+  const bank=flat.find(s=>/\b(?:BANCA|BANK)\b.*\bIBAN\b/i.test(s));if(bank){const m=bank.match(/^(.+?)\s*[-–:]?\s*\bIBAN\b\s*[:]?\s*(.+)$/i);if(m){add('bank',m[1].replace(/[-–: ]+$/,''),bank);add('iban',m[2],bank);}}
+  const ac=flat.find(s=>/\bACCONTO\s+DA\s+CLIENTE\b/i.test(s));if(ac)add('payTerms','Указан ранее зачтённый аванс (ACCONTO DA CLIENTE); проверить сумму и основание.',ac);
+ }
+ for(const line of flat){const m=line.match(/^SWIFT(?:\s*[:])?\s+([A-Z0-9]{8,12})$/i);if(m&&!fields.swift.length)add('swift',m[1],line);const inc=line.match(/^Incoterms\s*[/:-]\s*(.+)$/i);if(inc&&!fields.incoterms.length)add('incoterms',inc[1],line);}
  return fields;
 }
 const scheduleFields=[
@@ -132,7 +155,7 @@ function renderDeal(text){
 function parseInvoice(text) {
   const lines = text.normalize('NFKC').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
   const currencyCodes = s => [...new Set((s.toUpperCase().match(/\b(?:USD|EUR|CNY|RMB|AED|GBP|JPY|RUB|CHF|HKD|CAD|AUD|SGD)\b|€/g)||[]).map(v=>v==='RMB'?'CNY':v==='€'?'EUR':v))];
-  const strong = /\b(grand total|total amount(?: due)?|amount due|balance due|invoice total|total payable)\b|итого к оплате|всего к оплате|сумма к оплате/i;
+  const strong = /\b(grand total|total amount(?: due)?|amount due|balance due|invoice total|total payable|totale documento|totale fattura|netto a pagare)\b|итого к оплате|всего к оплате|сумма к оплате/i;
   const plain = /^(?:total|итого|всего)(?:\s|:|$)/i;
   const totals=[];
   for(let i=0;i<lines.length;i++) {
@@ -249,18 +272,18 @@ async function readDocument(file,job,report){
  let worker,workerPromise,pdfTask;
  function cleanup(){if(worker){worker.terminate();worker=null}if(pdfTask){pdfTask.destroy().catch(()=>{});pdfTask=null}}
  job.signal.addEventListener('abort',cleanup,{once:true});
- async function recognize(image,label){
+ async function recognize(image,label,psm='6'){
   report(label+' · загружаем модуль распознавания…');
   if(!workerPromise){
    const api=await bounded(loadOCR(),18000,'Загрузка OCR',job);guard(job);
-   workerPromise=api.createWorker('eng+rus',1,{
+   workerPromise=api.createWorker('eng+ita+rus',1,{
     workerPath:assets+'tesseract.js@5.1.1/dist/worker.min.js',
     corePath:assets+'tesseract.js-core@5.1.1',
     logger:m=>{if(m.status==='recognizing text')report('Распознаём текст: '+Math.round(m.progress*100)+'%')},
    }).then(w=>{if(job.signal.aborted){w.terminate();guard(job)}worker=w;return w});
   }
   const w=await bounded(workerPromise,65000,'Инициализация OCR',job);guard(job);
-  return (await bounded(w.recognize(image),65000,'Распознавание OCR',job)).data.text;
+  await bounded(w.setParameters({tessedit_pageseg_mode:psm}),5000,'Настройка OCR',job);return (await bounded(w.recognize(image),65000,'Распознавание OCR',job)).data.text;
  }
  try{
   if(file.size>15*1024*1024)throw Error('Размер файла больше 15 МБ. Выберите меньший файл или вставьте текст.');
@@ -286,11 +309,25 @@ async function readDocument(file,job,report){
     const canvas=document.createElement('canvas');canvas.width=Math.ceil(view.width);canvas.height=Math.ceil(view.height);
     try{await bounded(page.render({canvasContext:canvas.getContext('2d'),viewport:view}).promise,20000,'Отрисовка страницы '+i,job);guard(job);
      text=await recognize(canvas,label);
+     // A table-heavy Italian invoice may mix adjacent columns. Re-read the
+     // recipient and final total regions independently; do not guess values.
+     if(i===1&&/\b(?:DESTINATARIO|TOTALE\s+DOCUMENTO|FT\s+VENDITA\s+ESTERO)\b/i.test(text)){
+      const crop=async(bounds,caption)=>{const [x,y,w,h]=bounds;const c=document.createElement('canvas');c.width=Math.round(canvas.width*w);c.height=Math.round(canvas.height*h);try{c.getContext('2d').drawImage(canvas,Math.round(canvas.width*x),Math.round(canvas.height*y),c.width,c.height,0,0,c.width,c.height);return await recognize(c,label+' · '+caption);}finally{c.width=c.height=0;}};
+      const dest=await crop([.52,.14,.46,.11],'адресат').catch(()=> '');guard(job);
+      const total=await crop([.76,.71,.23,.10],'итог').catch(()=> '');guard(job);
+      const dm=dest.match(/DESTINATARIO[^\n]*\n([^\n]+)/i);
+      // Only use the crop when it contains its own printed field label.
+      if(dm&&dm[1].trim().length>1)text+='\nDestinatario: '+dm[1].trim();
+      if(/TOTALE\s+DOCUMENTO/i.test(total))text+='\n'+total;
+     }
     }finally{canvas.width=canvas.height=0}
    }
    pages.push(text);page.cleanup();
+   if(i===1&&doc.numPages>1&&parseInvoice(text).amount){showText('Первая страница прочитана. Остальные страницы ещё обрабатываются.',text);report('Первая страница готова; читаем приложения…');}
   }
-  return pages.join('\n');
+  // Do not treat regulatory declarations as additional invoice amounts.
+  const invoicePages=pages.filter(t=>/\b(?:grand total|total amount|invoice total|totale documento|totale fattura|FT\s+VENDITA\s+ESTERO|invoice\s*[:#])\b|^\s*TOTAL\s*:/im.test(t)||parseInvoice(t).amount);
+  return (invoicePages.length?invoicePages:pages).join('\n');
  }finally{cleanup();job.signal.removeEventListener('abort',cleanup)}
 }
 let currentJob;
@@ -318,5 +355,5 @@ field('file').onchange=async()=>{
 field('read').onclick=()=>{beginJob();clearFields();showText('Текст обработан.',field('paste').value)};
 for(const id of ['amount','type','rate'])field(id).oninput=calculate;
 field('currency').onchange=()=>{field('rate').value='';calculate()};calculate();
-field('file').disabled=false;status('Версия 0.3 · Выберите файл. Для PDF и фото нужен интернет, чтобы загрузить модуль чтения.');
+field('file').disabled=false;status('Версия 0.4 · Выберите файл. Для PDF и фото нужен интернет, чтобы загрузить модуль чтения.');
 </script></html>
