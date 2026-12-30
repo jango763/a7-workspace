@@ -1,0 +1,21 @@
+name: Invoice offline regressions
+on:
+  pull_request:
+    branches: ['experiment/invoice-import-20261128']
+  push:
+    branches: ['experiment/invoice-import-20261128', 'feature/invoice-ci-replay']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/invoice.test.cjs
