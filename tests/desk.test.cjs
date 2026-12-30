@@ -18,12 +18,14 @@ function quote(type, amount, basis = 'gross', rate = '1', direction = 'import') 
 }
 const cents = field => Math.round(Number(field.innerText.replace(/[\s₽]/g,'').replace(',','.')) * 100);
 
-for (const [client, threshold, minimum, percentageFee] of [
-  ['ul',500000,20000,36600], ['fl',300000,10000,61000], ['agent',500000,30000,61000],
+for (const [client, threshold, minimum, baseCents, percentageFee] of [
+  ['ul',500000,20000,1639344,36600], ['fl',300000,10000,819672,61000], ['agent',500000,30000,2459016,61000],
 ]) {
   test(client + ' minimum', () => {
     const get = quote(client,threshold);
     assert.equal(cents(get('vCommTotal')),minimum*100);
+    assert.equal(cents(get('vCommBase')),baseCents);
+    assert.equal(cents(get('vCommVat')),minimum*100-baseCents);
     assert.equal(get('bankCopy').disabled,false);
     assert.equal(quote(client,threshold - 0.01)('bankCopy').disabled,true);
     assert.equal(cents(quote(client,threshold,'net')('vCommTotal')),minimum*122);
@@ -37,7 +39,12 @@ for (const [client, threshold, minimum, percentageFee] of [
   });
 }
 test('block ambiguous minimum even if only net floor applies', () => {
-  for (const amount of [500000,6000000]) {
+  // 16,500 + 3,630 exceeds the gross floor but not the net floor.
+  // This catches a bad VAT rate used only during the minimum comparison.
+  const gross = quote('ul',5500000,'gross');
+  assert.equal(cents(gross('vCommTotal')),2013000);
+  assert.equal(cents(quote('ul',5500000,'net')('vCommTotal')),2440000);
+  for (const amount of [500000,5500000,6000000]) {
     const get = quote('ul',amount,'pending');
     for (const id of ['bankCopy','cmpCopy']) assert.equal(get(id).disabled,true);
   }
